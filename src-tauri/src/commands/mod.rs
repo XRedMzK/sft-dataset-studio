@@ -1,3 +1,5 @@
+pub(crate) mod editor;
+
 use std::path::Path;
 
 use serde::Serialize;
@@ -59,7 +61,7 @@ mod tests {
                 "tauriVersion": tauri::VERSION,
                 "fileName": "studio.sqlite3",
                 "sqliteVersion": rusqlite::version(),
-                "schemaVersion": 2
+                "schemaVersion": 3
             })
         );
     }

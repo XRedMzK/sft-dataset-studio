@@ -2,7 +2,7 @@
 mod migrations;
 mod store;
 
-pub use store::{SqliteStore, StoreError};
+pub use store::{Entry, Snapshot, SqliteStore, Stamp, StoreError};
 
 use std::{fs, path::Path, time::Duration};
 

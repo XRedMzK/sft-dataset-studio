@@ -24,8 +24,16 @@ pub mod database;
 
 #[cfg(feature = "desktop")]
 pub fn run() {
+    use commands::editor::*;
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![commands::storage_status])
+        .manage(EditorStore::default())
+        .invoke_handler(tauri::generate_handler![
+            commands::storage_status,
+            editor_catalog,
+            editor_open,
+            editor_create,
+            editor_save
+        ])
         .run(tauri::generate_context!())
         .expect("Failed to start SFT Dataset Studio");
 }

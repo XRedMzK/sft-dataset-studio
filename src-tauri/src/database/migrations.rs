@@ -6,6 +6,7 @@ const APP_ID: i32 = i32::from_be_bytes(*b"SFTS");
 const MIGRATIONS: &[&str] = &[
     include_str!("001_app_meta.sql"),
     include_str!("002_data_core.sql"),
+    include_str!("003_editor_revision.sql"),
 ];
 
 pub(super) fn prepare(db: &mut Connection) -> Result<u32, StorageError> {
@@ -60,6 +61,16 @@ fn migrate(db: &mut Connection, steps: &[&str]) -> Result<u32, StorageError> {
                 .map_err(|_| StorageError::InvalidDatabase)?;
         }
     }
+    if target >= 3 {
+        tx.prepare("SELECT revision FROM examples LIMIT 0")
+            .map_err(|_| StorageError::InvalidDatabase)?;
+        let triggers:u32=tx.query_row("SELECT count(*) FROM sqlite_schema WHERE type='trigger'
+            AND tbl_name='examples' AND name IN ('examples_revision_insert','examples_revision_update')",
+            [], |r| r.get(0))?;
+        if triggers != 2 {
+            return Err(StorageError::InvalidDatabase);
+        }
+    }
     tx.commit()?;
     Ok(target)
 }
@@ -81,7 +92,7 @@ mod tests {
             .query_row("SELECT count(*) FROM sqlite_schema", [], |r| r.get(0))
             .unwrap();
         assert_eq!(count, 0);
-        assert_eq!(prepare(&mut db), Ok(2));
+        assert_eq!(prepare(&mut db), Ok(3));
     }
 
     #[test]
@@ -96,6 +107,6 @@ mod tests {
             .unwrap();
         assert_eq!(prepare(&mut second), Err(StorageError::Busy));
         lock.rollback().unwrap();
-        assert_eq!(prepare(&mut second), Ok(2));
+        assert_eq!(prepare(&mut second), Ok(3));
     }
 }

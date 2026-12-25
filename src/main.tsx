@@ -4,6 +4,7 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
 import "@radix-ui/themes/styles.css";
 import "./styles.css";
+import "./features/editor/editor.css";
 import { App } from "./App";
 
 createRoot(document.getElementById("root")!).render(

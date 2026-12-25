@@ -8,8 +8,11 @@ impl SqliteStore {
         if dataset.example_count.unwrap_or(0) != 0 {
             return Err(CoreError::invalid("/example_count", "new dataset must be empty").into());
         }
-        self.write(|db| {
-            db.execute("INSERT INTO datasets
+        self.write(|db| Self::insert_dataset(db, dataset))
+    }
+
+    pub(super) fn insert_dataset(db: &rusqlite::Connection, dataset: &Dataset) -> Result<()> {
+        db.execute("INSERT INTO datasets
                 (id, schema_version, name, description, created_at, updated_at, example_count, tags, meta, extra)
                 VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)",
                 params![dataset.id, dataset.schema_version, dataset.name, dataset.description,
@@ -17,8 +20,7 @@ impl SqliteStore {
                     dataset.updated_at.as_ref().map(Timestamp::as_str),
                     dataset.example_count.map(|_| 0), optional(&dataset.tags)?,
                     optional(&dataset.meta)?,encode(&dataset.extra)?])?;
-            Ok(())
-        })
+        Ok(())
     }
 
     pub fn get_dataset(&self, id: &str) -> Result<Dataset> {

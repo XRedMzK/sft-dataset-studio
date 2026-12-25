@@ -15,10 +15,11 @@
       {
         "label": "main",
         "title": "SFT Dataset Studio",
-        "width": 1080,
-        "height": 760,
+        "width": 1280,
+        "height": 820,
         "minWidth": 640,
         "minHeight": 540,
+        "dragDropEnabled": false,
         "center": true
       }
     ],

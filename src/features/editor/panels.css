@@ -1,0 +1,437 @@
+.outline-pane,
+.inspector-pane {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: clamp(245px, 22vw, 330px);
+  background: var(--tint);
+}
+.outline-pane {
+  border-right: 1px solid var(--edge);
+}
+.inspector-pane {
+  border-left: 1px solid var(--edge);
+  width: clamp(247px, 22vw, 315px);
+}
+.studio .pane-title {
+  padding: 0 17px 0 20px;
+  gap: 9px;
+  font-weight: 625;
+  font-size: 14px;
+  letter-spacing: -0.3px;
+}
+.pane-title > svg {
+  color: var(--dim);
+}
+.studio .pane-title .icon-btn {
+  margin-left: auto;
+  margin-right: -5px;
+}
+.studio .counter {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 20px;
+  min-width: 20px;
+  text-align: center;
+  padding: 0 4px;
+  color: var(--dim);
+  background: var(--gray-4);
+  border-radius: 6px;
+  letter-spacing: 0;
+}
+.studio .turn-add {
+  margin-left: auto;
+  border: 1px solid var(--edge);
+  background: var(--surface);
+  padding: 0 8px;
+  gap: 3px;
+  height: 28px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 520;
+}
+.turn-add:hover {
+  color: var(--accent);
+}
+.studio .turn-add svg.lucide {
+  width: 14px;
+}
+.outline-scroll,
+.property-scroll {
+  overflow: auto;
+  min-height: 0;
+  flex: 1;
+}
+.outline-scroll {
+  padding: 0 10px 6px;
+  user-select: none;
+  overscroll-behavior: contain;
+}
+.empty-tree {
+  padding: 42px 19px;
+  text-align: center;
+  color: var(--dim);
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.55;
+}
+.empty-tree b {
+  color: var(--ink);
+  font-weight: 550;
+  font-size: 14px;
+}
+.studio .empty-tree svg.lucide {
+  width: 27px;
+  height: 27px;
+  margin-bottom: 8px;
+  opacity: 0.65;
+}
+.outline-list {
+  position: relative;
+}
+.outline-node {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+}
+.node-inner {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  border-radius: 9px;
+  padding: 0 5px 0 0;
+  height: 50px;
+  border: 1px solid transparent;
+}
+.branch .node-inner {
+  height: 39px;
+}
+.leaf .node-inner {
+  padding-left: 11px;
+  position: relative;
+}
+.leaf:before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 11px;
+  border-left: 1px solid var(--edge);
+}
+.node-inner:hover,
+.node-inner:focus-within {
+  background: var(--bar);
+}
+.outline-node[data-active="true"] .node-inner {
+  background: var(--sel);
+  border-color: var(--active);
+  color: var(--accent);
+}
+.outline-node.leaf[data-active="true"]:before,
+.leaf:hover:before {
+  opacity: 0;
+}
+.grip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  color: var(--muted);
+  height: 100%;
+  width: 17px;
+}
+.grip:active {
+  cursor: grabbing;
+}
+.grip svg {
+  pointer-events: none;
+}
+.grip,
+.studio .row-menu {
+  opacity: 0;
+}
+.branch .grip {
+  opacity: 0.55;
+}
+.node-inner:hover .grip,
+.node-inner:focus-within .grip,
+.outline-node[data-active="true"] .grip,
+.studio .node-inner:hover .row-menu,
+.studio .row-menu[data-state="open"],
+.studio .node-inner:focus-within .row-menu,
+.studio .outline-node[data-active="true"] .row-menu {
+  opacity: 1;
+}
+.studio .twisty {
+  width: 20px;
+  height: 24px;
+  color: var(--dim);
+  border-radius: 4px;
+}
+.studio .twisty:hover {
+  background: var(--gray-4);
+}
+.twisty[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+.studio .outline-pick {
+  justify-content: flex-start;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  font-size: 13px;
+  gap: 9px;
+  text-align: left;
+}
+.outline-pick b {
+  font-weight: 600;
+  white-space: nowrap;
+  letter-spacing: -0.18px;
+}
+.outline-pick span:not(.glyph) {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.outline-pick small {
+  color: var(--dim);
+  font-size: 11.5px;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.branch .outline-pick {
+  padding-left: 4px;
+}
+.branch .outline-pick small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.branch .outline-pick svg.lucide {
+  width: 13px;
+  color: var(--muted);
+}
+.studio .row-menu {
+  width: 25px;
+  height: 27px;
+}
+.insert-marker {
+  height: 2px;
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  pointer-events: none;
+  background: var(--accent);
+  z-index: 3;
+}
+.insert-marker:before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: -3px;
+  border-radius: 50%;
+  background: var(--accent);
+  width: 8px;
+  height: 8px;
+}
+.add-bottom {
+  border-top: 1px solid var(--edge);
+  padding: 14px 16px;
+}
+.studio .add-menu {
+  width: 100%;
+  height: 39px;
+  position: relative;
+}
+.add-menu svg:last-child {
+  position: absolute;
+  right: 12px;
+}
+.block-options .rt-DropdownMenuItem {
+  min-width: 202px;
+  height: 38px;
+  gap: 10px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.block-options small {
+  margin-left: auto;
+  opacity: 0.62;
+  font: 11px var(--mono);
+}
+.block-options .rt-DropdownMenuItem[data-highlighted] {
+  background: var(--sel);
+  color: var(--ink);
+}
+.property-scroll {
+  padding: 0 20px 20px;
+}
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--edge);
+}
+.form-group h3 {
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 1.1px;
+  font-weight: 650;
+  font-size: 10.5px;
+  color: var(--dim);
+}
+.form-group label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.form-group :is(input, select) {
+  width: 100%;
+  display: block;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  font-size: 13px;
+  height: 36px;
+  font-weight: 440;
+  padding: 0 10px;
+  box-shadow: 0 1px 2px #15202305;
+}
+.form-group select {
+  cursor: pointer;
+}
+.form-group :is(input, select):focus {
+  outline: 2px solid var(--active);
+  border-color: var(--accent);
+}
+.form-group input:invalid {
+  border-color: var(--orange-8);
+}
+.type-line {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--edge);
+  font-size: 12px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+}
+.type-line code {
+  padding: 4px 7px;
+  border-radius: 5px;
+  font: 11px var(--mono);
+  background: var(--bar);
+  overflow-wrap: anywhere;
+  max-width: 65%;
+}
+.meta-group {
+  gap: 4px;
+  padding-bottom: 15px;
+}
+.meta-group h3 {
+  margin-bottom: 5px;
+}
+.metadata summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 8px 0;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.metadata summary::-webkit-details-marker {
+  display: none;
+}
+.metadata summary i {
+  border-radius: 50%;
+  width: 6px;
+  height: 6px;
+  background: var(--accent);
+}
+.metadata summary svg.lucide {
+  margin-left: auto;
+  color: var(--dim);
+  width: 15px;
+}
+.metadata[open] summary svg {
+  transform: rotate(180deg);
+}
+.studio .reset-meta {
+  font-size: 11px;
+  color: var(--dim);
+  margin-top: 5px;
+}
+.form-group.ids {
+  font-size: 12px;
+  color: var(--dim);
+  gap: 8px;
+  border: none;
+}
+.ids code {
+  font: 11px/1.65 var(--mono);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.panes[data-small="true"] aside {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 5;
+  width: 285px;
+}
+.panes[data-small="true"] .inspector-pane {
+  right: 0;
+}
+.studio .drawer-shade {
+  position: absolute;
+  inset: 0;
+  background: #101b2c45;
+  z-index: 4;
+}
+@media (min-width: 960px) and (max-width: 1050px) {
+  .outline-pane,
+  .inspector-pane {
+    width: 231px;
+  }
+  .studio .pane-title {
+    padding: 0 13px;
+    gap: 5px;
+  }
+  .property-scroll {
+    padding: 0 15px 15px;
+  }
+}
+
+.studio .form-group select {
+  appearance: none;
+  padding-right: 29px;
+  background: var(--surface) linear-gradient(45deg, transparent 50%, var(--dim) 50%)
+    calc(100% - 15px) center / 5px 5px no-repeat;
+}
+.studio .form-group select {
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--dim) 50%),
+    linear-gradient(135deg, var(--dim) 50%, transparent 50%);
+  background-position:
+    calc(100% - 15px) center,
+    calc(100% - 10px) center;
+}
+.studio .form-group :is(input, select) {
+  font-size: 13px;
+  font-weight: 450;
+}

@@ -1,5 +1,7 @@
 mod datasets;
+mod editor;
 mod examples;
+pub use editor::{Entry, Snapshot, Stamp};
 mod turns;
 
 use rusqlite::{Connection, Row, TransactionBehavior};
@@ -12,6 +14,8 @@ use crate::core::{CoreError, Json, Timestamp};
 
 #[derive(Debug, Error)]
 pub enum StoreError {
+    #[error("the example has changed since it was opened")]
+    Conflict,
     #[error("opening studio database: {0:?}")]
     Open(StorageError),
     #[error(transparent)]

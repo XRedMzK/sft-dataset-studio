@@ -24,11 +24,15 @@ dd {
   --badge-bg: #d7f6e8;
   --badge-text: #046649;
   color: #162827;
-  background: #f7f9f9;
-  min-height: 100vh;
+  --page: #f7f9f9;
+
   -webkit-font-smoothing: antialiased;
 }
 
+#root > .radix-themes {
+  background: var(--page);
+  min-height: 100vh;
+}
 .radix-themes.dark {
   --paper: #192322;
   --line: #2f3d3b;
@@ -40,7 +44,7 @@ dd {
   --badge-bg: #1c493b;
   --badge-text: #87edc8;
   color: #e8f4f1;
-  background: #111918;
+  --page: #111918;
 }
 
 button:focus-visible {

@@ -30,14 +30,14 @@ afterEach(() => {
 
 it("shows pending status and disables both actions while opening", () => {
   vi.mocked(invoke).mockReturnValue(new Promise(() => {}));
-  render(<App />);
+  render(<App startOnDiagnostics />);
   expect(screen.getByRole("status")).toHaveTextContent("Проверяем хранилище");
   expect(screen.getByRole("button", { name: "Проверка…" })).toBeDisabled();
   expect(screen.getByRole("button", { name: "Скопировать" })).toBeDisabled();
 });
 
 it("displays the actual response from the single argument-free command", async () => {
-  render(<App />);
+  render(<App startOnDiagnostics />);
   await screen.findByText("Хранилище готово");
   expect(invoke).toHaveBeenCalledExactlyOnceWith("storage_status");
   for (const value of ["v0.1.9", "studio.sqlite3", "SQLite 3.50.0", "7", "Tauri 2.0.0"]) {
@@ -48,7 +48,7 @@ it("displays the actual response from the single argument-free command", async (
 it("can retry a failed connection without reloading the window", async () => {
   const user = userEvent.setup();
   vi.mocked(invoke).mockRejectedValueOnce("busy");
-  render(<App />);
+  render(<App startOnDiagnostics />);
   await screen.findByText(/База занята/);
   await user.click(screen.getByRole("button", { name: "Проверить снова" }));
   await screen.findByText("Хранилище готово");
@@ -61,7 +61,7 @@ it.each([
   ["private path and SQL", /Проверьте права доступа/],
 ])("handles %s without exposing native errors", async (code, message) => {
   vi.mocked(invoke).mockRejectedValueOnce(code);
-  render(<App />);
+  render(<App startOnDiagnostics />);
   await screen.findByText(message);
   expect(screen.getByRole("status")).not.toHaveTextContent(code);
   expect(screen.getByRole("button", { name: "Скопировать" })).toBeDisabled();
@@ -69,7 +69,7 @@ it.each([
 
 it("does not simulate a database outside Tauri", async () => {
   vi.mocked(isTauri).mockReturnValue(false);
-  render(<App />);
+  render(<App startOnDiagnostics />);
   await screen.findByText("Просмотр в браузере");
   expect(invoke).not.toHaveBeenCalled();
   expect(screen.queryByText("Хранилище готово")).toBeNull();
@@ -77,7 +77,7 @@ it("does not simulate a database outside Tauri", async () => {
 
 it("copies a report containing only the displayed values", async () => {
   const user = userEvent.setup();
-  render(<App />);
+  render(<App startOnDiagnostics />);
   await screen.findByText("Хранилище готово");
   await user.click(screen.getByRole("button", { name: "Скопировать" }));
   await screen.findByText("Скопировано");
@@ -95,7 +95,7 @@ it("copies a report containing only the displayed values", async () => {
 it("provides selectable text when clipboard access fails", async () => {
   const user = userEvent.setup();
   vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("denied"));
-  render(<App />);
+  render(<App startOnDiagnostics />);
   await screen.findByText("Хранилище готово");
   await user.click(screen.getByRole("button", { name: "Скопировать" }));
   const report = await screen.findByRole("textbox", { name: "Текст отчёта" });
@@ -107,7 +107,7 @@ it("provides selectable text when clipboard access fails", async () => {
 
 it("supports keyboard theme selection, help and escape", async () => {
   const user = userEvent.setup();
-  render(<App />);
+  render(<App startOnDiagnostics />);
   await screen.findByText("Хранилище готово");
   await user.tab();
   expect(screen.getByRole("button", { name: "Включить тёмную тему" })).toHaveFocus();

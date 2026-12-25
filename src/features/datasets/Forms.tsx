@@ -117,6 +117,7 @@ const names = {
   addTag: "Добавить тег",
   removeTag: "Удалить тег",
   metadata: "Изменить метаданные",
+  renameKey: "Переименовать ключ метаданных",
   delete: "Удалить",
 };
 export function BulkForm({
@@ -130,12 +131,14 @@ export function BulkForm({
   const [kind, setKind] = useState<Change["kind"]>("duplicate");
   const [target, setTarget] = useState("");
   const [tag, setTag] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
   const [patch, setPatch] = useState("{}");
   const [remove, setRemove] = useState("[]");
   const [sample, setSample] = useState<string[]>();
   const dest = kind === "move" || kind === "copy";
   const tagging = kind === "addTag" || kind === "removeTag";
-  const danger = ["move", "removeTag", "delete", "metadata"].includes(kind);
+  const danger = ["move", "removeTag", "delete", "metadata", "renameKey"].includes(kind);
   const keys = strings(remove);
   const change: Change = dest
     ? { kind, target }
@@ -143,7 +146,9 @@ export function BulkForm({
       ? { kind, tag: tag.trim() }
       : kind === "metadata"
         ? { kind, patch, remove: keys ?? [] }
-        : { kind };
+        : kind === "renameKey"
+          ? { kind, from, to }
+          : { kind };
   const problem =
     kind === "metadata"
       ? jsonProblem(patch, true) || (!keys ? "Перечислите имена полей как массив строк JSON." : "")
@@ -169,6 +174,12 @@ export function BulkForm({
               {names[kind]} · {fmt(count)}
             </strong>
             {dest && <p>В корпус «{targets.find((t) => t[0] === target)?.[1]}» с исходными ID.</p>}
+            {kind === "renameKey" && (
+              <p>
+                Ключ «{from}» → «{to}». Значения сохранятся. Примеры без исходного ключа останутся
+                прежними.
+              </p>
+            )}
             {tagging && <p>Тег «{tag.trim()}»</p>}
             {kind === "metadata" && (
               <>
@@ -222,6 +233,19 @@ export function BulkForm({
               onChange={setTarget}
             />
           )}
+          {kind === "renameKey" && (
+            <>
+              <label className="dm-field">
+                Исходный ключ
+                <input value={from} onChange={(e) => setFrom(e.target.value)} />
+              </label>
+              <label className="dm-field">
+                Новый ключ
+                <input value={to} onChange={(e) => setTo(e.target.value)} />
+              </label>
+              <p>Если в записи уже есть оба ключа, операция отменится целиком.</p>
+            </>
+          )}
           {tagging && (
             <label className="dm-field">
               Тег
@@ -254,7 +278,12 @@ export function BulkForm({
             cancel={close}
             action="Предпросмотр"
             onApply={preview}
-            disabled={!!problem || (tagging && !tag.trim()) || (dest && !target)}
+            disabled={
+              (kind === "renameKey" && (!from.trim() || !to.trim() || from === to)) ||
+              !!problem ||
+              (tagging && !tag.trim()) ||
+              (dest && !target)
+            }
           />
         </>
       )}

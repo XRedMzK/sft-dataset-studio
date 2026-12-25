@@ -1,10 +1,12 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { errorMessage, sqlite, type Backend, type Entry, type Snapshot } from "../../lib/editor";
-import type { Location } from "../../lib/datasets";
+import type { ToolsTarget } from "../../lib/advanced";
+import { empty, type Location } from "../../lib/datasets";
 import type { Inspection, Target } from "../../lib/validation";
 import { Session } from "./session";
 import { Editor } from "./Editor";
 
+const Advanced = lazy(() => import("../advanced/Advanced"));
 const Validation = lazy(() => import("../validation/Validation"));
 const Datasets = lazy(() => import("../datasets/Datasets"));
 
@@ -24,6 +26,9 @@ interface OpenFile {
 export type Request =
   | Entry
   | Inspection
+  | "advanced"
+  | { advanced: ToolsTarget }
+  | { library: string }
   | "validation"
   | { validate: Target }
   | { newIn: string }
@@ -58,6 +63,7 @@ function lastOf(list: Entry[]) {
 }
 
 export function Workspace({ backend = sqlite, ...props }: WorkspaceProps) {
+  const [tools, setTools] = useState<ToolsTarget>();
   const [validation, setValidation] = useState<Target>();
   const [manager, setManager] = useState(false);
   const position = useRef<Location | null>(null);
@@ -74,6 +80,34 @@ export function Workspace({ backend = sqlite, ...props }: WorkspaceProps) {
     try {
       if (file && request !== "copy" && request !== "reload" && !(await file.session.flush()))
         return;
+      if (
+        request === "advanced" ||
+        (request && typeof request === "object" && "advanced" in request)
+      ) {
+        const target =
+          request === "advanced"
+            ? file
+              ? {
+                  dataset: file.entry.datasetId,
+                  name: file.entry.datasetName,
+                  current: file.session.serialize(),
+                }
+              : {}
+            : request.advanced;
+        setTools(target);
+        setManager(false);
+        return;
+      }
+      if (request && typeof request === "object" && "library" in request) {
+        position.current = { dataset: request.library, filter: empty, offset: 0 };
+        setTools(undefined);
+        setManager(true);
+        return;
+      }
+      if (!request && tools?.current && file) {
+        setTools(undefined);
+        return;
+      }
       if (
         request === "validation" ||
         (request && typeof request === "object" && "validate" in request)
@@ -95,6 +129,7 @@ export function Workspace({ backend = sqlite, ...props }: WorkspaceProps) {
         return;
       }
       if (request === "datasets") {
+        setTools(undefined);
         setValidation(undefined);
         setManager(true);
         return;
@@ -135,6 +170,7 @@ export function Workspace({ backend = sqlite, ...props }: WorkspaceProps) {
         session.select(request.focusId);
       }
       setValidation(undefined);
+      setTools(undefined);
       remember(entry);
       setManager(false);
       setFile({ session, entry, list, instance: (file?.instance ?? 0) + 1 });
@@ -163,6 +199,25 @@ export function Workspace({ backend = sqlite, ...props }: WorkspaceProps) {
     };
   }, [attempt, backend]);
   useEffect(() => () => file?.session.dispose(), [file]);
+  if (tools)
+    return (
+      <Suspense
+        fallback={
+          <div className="workspace-loading" role="status">
+            Открываем инструменты…
+          </div>
+        }
+      >
+        <Advanced
+          target={tools}
+          dark={props.dark}
+          onTheme={props.onTheme}
+          busy={busy}
+          failure={failure}
+          open={(action) => void load(action)}
+        />
+      </Suspense>
+    );
   if (validation)
     return (
       <Suspense

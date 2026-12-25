@@ -7,6 +7,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("001_app_meta.sql"),
     include_str!("002_data_core.sql"),
     include_str!("003_editor_revision.sql"),
+    include_str!("004_advanced.sql"),
 ];
 
 pub(super) fn prepare(db: &mut Connection) -> Result<u32, StorageError> {
@@ -71,6 +72,26 @@ fn migrate(db: &mut Connection, steps: &[&str]) -> Result<u32, StorageError> {
             return Err(StorageError::InvalidDatabase);
         }
     }
+    if target >= 4 {
+        for sql in [
+            "SELECT id, name, revision, body FROM templates LIMIT 0",
+            "SELECT id, dataset, title, description, created, source, header, size FROM snapshots LIMIT 0",
+            "SELECT version, pos, example, digest FROM snapshot_entries LIMIT 0",
+            "SELECT digest, body FROM snapshot_objects LIMIT 0",
+        ] {
+            tx.prepare(sql).map_err(|_| StorageError::InvalidDatabase)?;
+        }
+        let guards: u32 = tx.query_row(
+            "SELECT count(*) FROM sqlite_schema WHERE type='trigger'
+             AND name IN ('freeze_header','freeze_entries','freeze_insert','freeze_objects',
+                          'retain_version','retain_entry','release_objects')",
+            [],
+            |r| r.get(0),
+        )?;
+        if guards != 7 {
+            return Err(StorageError::InvalidDatabase);
+        }
+    }
     tx.commit()?;
     Ok(target)
 }
@@ -92,7 +113,7 @@ mod tests {
             .query_row("SELECT count(*) FROM sqlite_schema", [], |r| r.get(0))
             .unwrap();
         assert_eq!(count, 0);
-        assert_eq!(prepare(&mut db), Ok(3));
+        assert_eq!(prepare(&mut db), Ok(4));
     }
 
     #[test]
@@ -107,6 +128,6 @@ mod tests {
             .unwrap();
         assert_eq!(prepare(&mut second), Err(StorageError::Busy));
         lock.rollback().unwrap();
-        assert_eq!(prepare(&mut second), Ok(3));
+        assert_eq!(prepare(&mut second), Ok(4));
     }
 }

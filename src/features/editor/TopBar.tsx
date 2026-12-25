@@ -15,6 +15,7 @@ import {
   PanelsTopLeft,
   Sun,
   ShieldCheck,
+  Layers,
   X,
 } from "lucide-react";
 import logo from "../../../app-icon.svg";
@@ -125,6 +126,13 @@ export function TopBar({
         >
           <ShieldCheck />
           <span>Проверка</span>
+        </button>
+        <button
+          aria-label="Инструменты корпуса"
+          title="Форматы, конвертация, статистика, шаблоны и версии"
+          onClick={() => void load("advanced")}
+        >
+          <Layers />
         </button>
       </div>
       <div className="top-section end">

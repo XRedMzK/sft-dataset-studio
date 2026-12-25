@@ -16,6 +16,9 @@
 
 pub mod core;
 pub mod dataset;
+pub mod formats;
+pub mod templates;
+pub mod tokenizer;
 pub mod validator;
 
 #[cfg(feature = "desktop")]

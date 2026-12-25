@@ -1,3 +1,4 @@
+import type { AdvancedCommands } from "./advanced";
 import type { ValidationCommands } from "./validation";
 import { Channel, invoke } from "@tauri-apps/api/core";
 
@@ -44,6 +45,7 @@ export type Change =
   | { kind: "duplicate" | "delete" }
   | { kind: "move" | "copy"; target: string }
   | { kind: "addTag" | "removeTag"; tag: string }
+  | { kind: "renameKey"; from: string; to: string }
   | { kind: "metadata"; patch: string; remove: string[] };
 export type Policy = "skip" | "replace" | "generate";
 export interface Member {
@@ -88,7 +90,7 @@ export const statsLabels = {
   tagged: "Примеры с тегами",
 };
 export type Stats = Record<keyof typeof statsLabels, number>;
-interface Commands extends ValidationCommands {
+interface Commands extends ValidationCommands, AdvancedCommands {
   catalog: [{ offset: number }, { items: Card[]; total: number }];
   destinations: [unknown, Targets];
   details: [{ id: string | null; fields: Details }, string];
@@ -117,6 +119,13 @@ export type Action<K extends Op = Op> = { [P in K]: { op: P } & Commands[P][0] }
 export type Output<K extends Op> = Commands[K][1];
 export type Progress = { done: number; total: number };
 export function run<K extends Op>(id: number, action: Action<K>, update: (p: Progress) => void) {
-  return invoke<Output<K>>("manager_run", { id, action, progress: new Channel<Progress>(update) });
+  const wire = action.op.startsWith("advanced.")
+    ? { op: "advanced", task: { ...action, op: action.op.slice("advanced.".length) } }
+    : action;
+  return invoke<Output<K>>("manager_run", {
+    id,
+    action: wire,
+    progress: new Channel<Progress>(update),
+  });
 }
 export const stop = (id: number) => invoke("manager_cancel", { id });

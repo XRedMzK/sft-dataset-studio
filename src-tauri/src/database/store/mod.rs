@@ -1,3 +1,5 @@
+mod conversion;
+pub use conversion::*;
 mod datasets;
 mod duplicates;
 mod editor;
@@ -6,9 +8,15 @@ mod exchange;
 mod job;
 mod operations;
 mod pages;
+mod statistics;
+pub use statistics::*;
+mod templates;
 mod turns;
 mod validation;
+mod versions;
+pub use templates::*;
 pub use validation::*;
+pub use versions::*;
 
 pub use duplicates::{Group, Member};
 pub use editor::{Entry, Snapshot, Stamp};

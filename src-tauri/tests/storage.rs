@@ -12,7 +12,7 @@ fn first_run_creates_metadata_and_reopening_preserves_it() {
     let info = check_storage(&dir).unwrap();
     assert_eq!(info.file_name, "studio.sqlite3");
     assert_eq!(info.sqlite_version, rusqlite::version());
-    assert_eq!(info.schema_version, 3);
+    assert_eq!(info.schema_version, 4);
 
     let file = dir.join(info.file_name);
     let db = Connection::open(&file).unwrap();
@@ -117,7 +117,7 @@ fn upgrade_from_m0_preserves_metadata_and_only_runs_once() {
     let dir = tempfile::tempdir().unwrap();
     let db = m0_file(dir.path());
     for _ in 0..2 {
-        assert_eq!(check_storage(dir.path()).unwrap().schema_version, 3);
+        assert_eq!(check_storage(dir.path()).unwrap().schema_version, 4);
         let value: String = db
             .query_row("SELECT value FROM app_meta WHERE key='m0'", [], |r| {
                 r.get(0)

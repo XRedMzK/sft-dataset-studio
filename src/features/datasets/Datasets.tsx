@@ -10,9 +10,11 @@ import {
   RefreshCw,
   Sun,
   ShieldCheck,
+  Layers,
   Upload,
 } from "lucide-react";
 import logo from "../../../app-icon.svg";
+import type { ToolsTarget } from "../../lib/advanced";
 import type { Target } from "../../lib/validation";
 import type { Entry } from "../../lib/editor";
 import {
@@ -52,7 +54,9 @@ type Props = {
   onTheme: () => void;
   initial: Location | null;
   remember: (where: Location | null) => void;
-  open: (entry?: Entry | { newIn: string } | { validate: Target }) => void;
+  open: (
+    entry?: Entry | { newIn: string } | { advanced: ToolsTarget } | { validate: Target },
+  ) => void;
   busy: boolean;
   failure: string;
 };
@@ -253,6 +257,19 @@ export default function Datasets({ dark, onTheme, initial, remember, open, busy,
                 <Tags tags={current?.tags} />
               </div>
               <div className="dm-row dm-actions">
+                <button
+                  className="dm-btn"
+                  onClick={() =>
+                    open({
+                      advanced: current
+                        ? { dataset: current.id, name: current.name, selected: count > 0 }
+                        : {},
+                    })
+                  }
+                >
+                  <Layers />
+                  Инструменты
+                </button>
                 {current && (
                   <button
                     className="dm-btn"
@@ -324,7 +341,8 @@ export default function Datasets({ dark, onTheme, initial, remember, open, busy,
               </p>
               {modal.kind === "delete" ? (
                 <p className="dm-warning">
-                  Корпус, его примеры, ходы и блоки будут удалены без возможности отмены.
+                  Корпус, все его версии, примеры, ходы и блоки будут удалены без возможности
+                  отмены.
                 </p>
               ) : (
                 <p>Появится отдельный корпус с копиями всех примеров, их тегов и метаданных.</p>

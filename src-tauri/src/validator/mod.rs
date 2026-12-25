@@ -125,6 +125,24 @@ pub fn validate_example(e: &Example, expected: &str, profile: &Profile) -> Findi
     dataset::observe(&mut c, e);
     c.result
 }
+/// Count broken call/result links independently of a user's display filters.
+pub fn broken_links(e: &Example) -> usize {
+    let mut profile = Profile::preset(Preset::Custom);
+    profile.rules.insert("TOOL005".into(), Level::Off);
+    let mut check = Check::new(&profile, &e.dataset_id, Some(&e.id));
+    tool::inspect(&mut check, e);
+    check
+        .result
+        .issues
+        .iter()
+        .filter(|d| {
+            matches!(
+                d.code.as_str(),
+                "TOOL001" | "TOOL002" | "TOOL006" | "TOOL007" | "TOOL008" | "TOOL009"
+            )
+        })
+        .count()
+}
 pub(crate) fn indices(pointer: &str) -> (Option<usize>, Option<usize>) {
     let mut path = pointer.split('/').skip(1);
     let i = if path.next() == Some("turns") {

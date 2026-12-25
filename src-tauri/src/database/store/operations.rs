@@ -11,6 +11,7 @@ use uuid::Uuid;
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Change {
     Delete,
+    RenameKey { from: String, to: String },
     Duplicate,
     Copy { target: String },
     Move { target: String },
@@ -30,6 +31,18 @@ pub(super) fn recount(db: &Connection, dataset: &str) -> Result<()> {
 
 fn destination<'a>(db: &Connection, dataset: &str, change: &'a Change) -> Result<Option<&'a str>> {
     match change {
+        Change::RenameKey { from, to } => {
+            if from.trim().is_empty() || to.trim().is_empty() || from == to {
+                return Err(StoreError::Invalid("key"));
+            }
+            let collision:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM picked p JOIN examples e ON e.id=p.id AND e.dataset_id=p.dataset
+               WHERE p.dataset=?1 AND EXISTS(SELECT 1 FROM json_each(e.meta) WHERE key=?2)
+               AND EXISTS(SELECT 1 FROM json_each(e.meta) WHERE key=?3))",params![dataset,from,to],|r|r.get(0))?;
+            if collision {
+                return Err(StoreError::Invalid("keyCollision"));
+            }
+            Ok(None)
+        }
         Change::Move { target } | Change::Copy { target } => {
             if target == dataset {
                 return Err(StoreError::Invalid("sameTarget"));
@@ -137,7 +150,7 @@ impl SqliteStore {
                         }
                         Self::insert_record(db, &e)?;
                     }
-                    Change::AddTag { .. } | Change::RemoveTag { .. } | Change::Metadata { .. } => {
+                    Change::AddTag { .. } | Change::RemoveTag { .. } | Change::Metadata { .. } | Change::RenameKey{..} => {
                         let mut stmt = db.prepare_cached("SELECT tags,meta FROM examples WHERE dataset_id=?1 AND id=?2")?;
                         let mut current = stmt.query([dataset, &id])?;
                         let row = current.next()?.ok_or(StoreError::Conflict)?;
@@ -153,6 +166,15 @@ impl SqliteStore {
                             Change::RemoveTag { tag } => {
                                 if let Some(items) = &mut tags {
                                     items.retain(|v| v != tag)
+                                }
+                            }
+                            Change::RenameKey {from,to}=>{
+                                if let Some(fields)=&mut meta && let Some(value)=fields.remove(from){
+                                    if fields.insert(to.clone(),value).is_some(){return Err(StoreError::Invalid("keyCollision"))}
+                                }else{
+                                    n+=1;
+                                    job.tick(n,total)?;
+                                    continue;
                                 }
                             }
                             Change::Metadata { remove, .. } => {

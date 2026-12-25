@@ -23,6 +23,7 @@ struct Source {
 #[derive(Default)]
 struct Shared {
     active: Mutex<Option<(u32, Job)>>,
+    advanced: Mutex<super::advanced::Session>,
     source: Mutex<Option<Source>>,
 }
 #[derive(Default)]
@@ -62,6 +63,9 @@ impl ManagerState {
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase")]
 pub(crate) enum Action {
+    Advanced {
+        task: Box<super::advanced::Task>,
+    },
     Catalog {
         offset: u32,
     },
@@ -174,6 +178,11 @@ fn execute(
         .map_err(|_| StoreError::Invalid("failed"))?;
     let no_file = StoreError::Invalid("noFile");
     match action {
+        Advanced { task } => shared
+            .advanced
+            .lock()
+            .map_err(|_| StoreError::Invalid("failed"))?
+            .execute(app, db, *task, job),
         Catalog { offset } => value(db.catalog(offset, 12)?),
         Destinations => value(db.destinations()?),
         Details { id, fields } => value(db.set_details(id.as_deref(), fields)?),

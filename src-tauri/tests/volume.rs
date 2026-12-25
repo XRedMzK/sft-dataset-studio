@@ -298,3 +298,122 @@ fn validation_hundred_thousand_records() {
         assert!(peak < 128 * 1024, "validation peak RSS {peak} KiB");
     }
 }
+
+#[test]
+#[ignore = "Run separately in release mode"]
+fn advanced_hundred_thousand_records() {
+    use sft_dataset_studio::{
+        formats::{Kind, Profile, Strategy},
+        tokenizer::ByT5,
+    };
+    let temp = tempfile::tempdir().unwrap();
+    let path = |s: &str| temp.path().join(s);
+    let mut db = SqliteStore::open(temp.path()).unwrap();
+    let job = Job::default();
+    let n = 100_000;
+    write_fixture(n, &path("in"));
+    let start = Instant::now();
+    db.import_jsonl(&path("in"), None, None, Policy::Skip, &job)
+        .unwrap();
+    memory("import", start);
+    let start = Instant::now();
+    let out = Profile::new(Kind::Messages);
+    let switch = Job::default();
+    let stop = switch.clone();
+    let cancel = switch.with_report(move |p| {
+        if p.done >= 4096 {
+            stop.cancel()
+        }
+    });
+    assert!(matches!(
+        db.prepare_conversion("d", false, &out, Strategy::Extended, &cancel),
+        Err(StoreError::Cancelled)
+    ));
+    memory("cancel preview at 4096", start);
+    let start = Instant::now();
+    let plan = db
+        .prepare_conversion("d", false, &out, Strategy::Extended, &job)
+        .unwrap();
+    assert_eq!(plan.preview().records, n);
+    assert_eq!(plan.preview().report.risk, 0);
+    memory("prepare messages extended", start);
+    let start = Instant::now();
+    plan.publish(&db, &path("hf"), false, false, &job).unwrap();
+    drop(plan);
+    memory("publish", start);
+    let start = Instant::now();
+    let plan = db
+        .prepare_file(
+            &path("hf"),
+            None,
+            &Profile::new(Kind::Native),
+            Strategy::Strict,
+            &job,
+        )
+        .unwrap();
+    assert_eq!(plan.preview().records, n);
+    memory("read messages to native", start);
+    let start = Instant::now();
+    let mut other = SqliteStore::open(&path("other")).unwrap();
+    assert_eq!(
+        plan.import_new(&mut other, false, &job).unwrap().inserted,
+        n
+    );
+    drop(plan);
+    memory("commit other library", start);
+    let start = Instant::now();
+    db.export_jsonl("d", false, &path("before"), &job).unwrap();
+    other
+        .export_jsonl("d", false, &path("after"), &job)
+        .unwrap();
+    let mut a = BufReader::new(File::open(path("before")).unwrap()).lines();
+    let mut b = BufReader::new(File::open(path("after")).unwrap()).lines();
+    for _ in 0..=n {
+        assert_eq!(a.next().unwrap().unwrap(), b.next().unwrap().unwrap());
+    }
+    assert!(a.next().is_none() && b.next().is_none());
+    println!(
+        "native bytes {}, messages bytes {}",
+        fs::metadata(path("before")).unwrap().len(),
+        fs::metadata(path("hf")).unwrap().len()
+    );
+    memory("two exports + all records equal", start);
+    let start = Instant::now();
+    let stats = db.advanced_statistics("d", Some(&ByT5), &job).unwrap();
+    assert_eq!(stats.examples, n);
+    assert_eq!(stats.turns, 2 * n);
+    assert_eq!(stats.blocks, 2 * n);
+    println!("tokens {:?} lengths {:?}", stats.tokens, stats.lengths);
+    memory("statistics + tokenizer", start);
+    let start = Instant::now();
+    let one = db.snapshot("d", "first", "", None, &job).unwrap();
+    memory("first snapshot", start);
+    let start = Instant::now();
+    let two = db.snapshot("d", "second", "", None, &job).unwrap();
+    assert_eq!(
+        db.compare_versions("d", &one, &two, 0, &job).unwrap().total,
+        0
+    );
+    let conn = rusqlite::Connection::open(path("studio.sqlite3")).unwrap();
+    assert_eq!(
+        conn.query_row("SELECT count(*) FROM snapshot_objects", [], |row| row
+            .get::<_, i64>(0))
+            .unwrap(),
+        n
+    );
+    memory("second snapshot + diff", start);
+    #[cfg(target_os = "linux")]
+    {
+        let status = fs::read_to_string("/proc/self/status").unwrap();
+        let peak = status
+            .lines()
+            .find_map(|s| s.strip_prefix("VmHWM:"))
+            .unwrap()
+            .split_whitespace()
+            .next()
+            .unwrap()
+            .parse::<u64>()
+            .unwrap();
+        assert!(peak < 128 * 1024, "Peak resident memory {peak} KiB");
+    }
+}

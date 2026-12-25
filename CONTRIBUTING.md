@@ -23,6 +23,8 @@ npm run typecheck
 npm test
 npm run build
 cargo fmt --manifest-path src-tauri/Cargo.toml --check
+cargo test --manifest-path src-tauri/Cargo.toml --locked --no-default-features
+cargo test --manifest-path src-tauri/Cargo.toml --locked --no-default-features --features sqlite
 cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets -- -D warnings
 cargo test --manifest-path src-tauri/Cargo.toml --locked
 npm run licenses
@@ -31,7 +33,9 @@ npm run tauri build -- --no-bundle -- --locked
 
 Для форматирования используйте `cargo fmt --manifest-path src-tauri/Cargo.toml` и `npm exec -- prettier --write src tests scripts index.html vite.config.ts`.
 
-Тесты в `src-tauri/tests/` открывают настоящие временные базы. В `tests/` находятся проверки интерфейса и образцов документации. Схема проверяет структуру записей. Сохранность данных при редактировании проверяется отдельно на этапе реализации соответствующих операций.
+Тесты в `src-tauri/tests/` открывают настоящие временные базы. В `tests/` находятся проверки интерфейса и образцов документации. [JSON Schema](docs/schema/studio-v1.schema.json) проверяет форму записей. В тестах Rust проверяйте повторную сериализацию, перенос блоков, пути ошибок и сохранность незатронутых расширений. Для сравнения больших чисел используйте исходный JSON в Rust. JavaScript может округлить их ещё при загрузке файла.
+
+В `src-tauri/src/core/` и `dataset/` не добавляйте зависимости от SQLite или Tauri. Адаптер хранения собирается с возможностью `sqlite`. По умолчанию включена `desktop`, она подключает SQLite и оболочку. При изменении миграций проверяйте как новую базу, так и обновление с предыдущей схемы и откат при отказе. Не изменяйте SQL уже выпущенных миграций.
 
 ## Ручная проверка
 

@@ -29,6 +29,7 @@ cargo test --manifest-path src-tauri/Cargo.toml --locked --no-default-features
 cargo test --manifest-path src-tauri/Cargo.toml --locked --no-default-features --features sqlite
 cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets -- -D warnings
 cargo test --manifest-path src-tauri/Cargo.toml --locked
+cargo test --manifest-path src-tauri/Cargo.toml --locked --release --no-default-features --features sqlite --test volume -- --ignored --nocapture
 npm run licenses
 npm run tauri build -- --no-bundle -- --locked
 ```
@@ -44,6 +45,12 @@ npm run tauri build -- --no-bundle -- --locked
 - [Состояние и сохранение](docs/M2.md) описывает границу между рабочей копией React, Data Core и SQLite. В IPC передавайте одну запись строкой. Для произвольных чисел используйте `lossless-json`. Не преобразуйте полный документ через штатный JavaScript `JSON.parse`.
 - Проверьте редактирование, отмену, переключение примеров при ошибке, повторное открытие и конфликт двух соединений. Запись из редактора всегда требует ожидаемой ревизии.
 - Команда `npm run test:load` запускает обе проверки по 4096 блоков с выводом замеров. Эти же проверки входят в `npm test`. Указывайте среду и отделяйте время тестов jsdom от работы приложения с диском.
+
+## Менеджер корпусов
+
+- Сверьтесь с [правилами обмена и массовых операций](docs/M3.md). Держите файловые пути, состав выделения, диагностику и результаты сравнения в Rust и SQLite. В React передавайте текущую страницу, итоговые счётчики и события прогресса.
+- В обычную проверку SQLite входит сценарий на 4096 примеров. Отдельная команда для `volume` выше запускает 100 000 примеров в release. Используйте свободный временный каталог. Для сравнимых замеров укажите тип файловой системы и отделяйте память WebView от процесса теста.
+- Для нового режима записи проверьте отмену во время обработки, ошибку после первых изменений, принадлежность примера, конфликт ревизии и восстановление после открытия новой сессии. Для экспорта сохраните прежний файл в случае ошибки.
 
 ## Ручная проверка
 

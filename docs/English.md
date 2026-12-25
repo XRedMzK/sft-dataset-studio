@@ -6,13 +6,14 @@
 
 <p align="center">
   <a href="https://github.com/XRedMzK/sft-dataset-studio/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/XRedMzK/sft-dataset-studio/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-  <a href="../CHANGELOG.md"><img alt="Studio 0.3.0" src="https://img.shields.io/badge/Studio-0.3.0-167865?labelColor=203039"></a>
+  <a href="../CHANGELOG.md"><img alt="Studio 0.4.0" src="https://img.shields.io/badge/Studio-0.4.0-167865?labelColor=203039"></a>
   <a href="schema/studio-v1.schema.json"><img alt="JSON Schema v1" src="https://img.shields.io/badge/JSON%20Schema-v1-6554a1?labelColor=203039"></a>
   <a href="../LICENSE"><img alt="MIT" src="https://img.shields.io/badge/License-MIT-167865?labelColor=203039"></a>
 </p>
 
 <p align="center">
   <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
+  <a href="M3.md">Datasets and JSONL (RU)</a> &nbsp;·&nbsp;
   <a href="M2.md">Editor guide (RU)</a> &nbsp;·&nbsp;
   <a href="ROADMAP.md">Roadmap (RU)</a> &nbsp;·&nbsp;
   <a href="../README.md">Русский</a>
@@ -20,9 +21,9 @@
 
 [![The three-pane editor showing a tool call, its JSON arguments, linked result and properties.](screenshots/m2-tool-call.png)](screenshots/m2-tool-call.png)
 
-**SFT Dataset Studio 0.3.0** lets you assemble a conversation, review individual blocks and copy the full example as JSON. Everything stays in a local SQLite database. The editor works offline and needs no account or model API key.
+**SFT Dataset Studio 0.4.0** lets you manage multiple datasets, edit conversations block by block and exchange full datasets or selections as Native Studio JSONL v1. Everything stays in a local SQLite database. The editor works offline and needs no account or model API key.
 
-The current desktop UI is in Russian. You can run the editor from source on Linux. Tool calls and results are inert records. Studio does not run tools, generate text or train models. JSONL import and export are planned for [M3](https://github.com/XRedMzK/sft-dataset-studio/milestone/4).
+The current desktop UI is in Russian. You can run the editor from source on Linux. Tool calls and results are inert records. Studio does not run tools, generate text or train models. The storage schema is unchanged from 0.3.0.
 
 ## Quick start
 
@@ -50,6 +51,17 @@ npm run tauri dev
 ```
 
 For subsequent launches use `npm run tauri dev`. Running Vite alone with `npm run dev` leaves the desktop bridge and database unavailable.
+
+## Working with datasets
+
+[![Dataset workspace with filters, paged rows, tags and export controls](screenshots/m3-workspace.png)](screenshots/m3-workspace.png)
+
+1. Open **Корпуса**. Choose **Новый корпус** to create an empty dataset or **Импорт JSONL** to inspect a file. Use one v1 dataset header followed by one v1 example per physical line. The limit is 8 MiB per line. Conflicts default to **Skip**.
+2. Click a dataset name to search by text or ID, filter by tag and metadata, or open a row in the editor. SQLite returns 50 summaries at a time.
+3. Select rows across pages. Choose **Действия** to preview changes or **Экспорт** to save the selection or the entire dataset. Clear the selection to see **Статистика** and **Дубликаты**.
+4. Duplicate detection checks complete ordered content. Review the JSON, choose which record to keep and confirm before deleting any copies.
+
+The [dataset guide](M3.md) documents exact matching, conflict policies, rollback and format limits. ShareGPT and Hugging Face adapters are outside this milestone.
 
 ## Your first example
 
@@ -91,7 +103,7 @@ cargo test --manifest-path src-tauri/Cargo.toml --locked
 npm run tauri build -- --no-bundle -- --locked
 ```
 
-On Linux the binary is `src-tauri/target/release/sft-dataset-studio`. The [M2 report](M2-verification.md) covers 116 tests and two layouts with 4,096 blocks each. The editor is under review. [GitHub milestones](https://github.com/XRedMzK/sft-dataset-studio/milestones) track dataset management, validation and additional formats.
+On Linux the binary is `src-tauri/target/release/sft-dataset-studio`. The [M2 report](M2-verification.md) covers 116 tests and two layouts with 4,096 blocks each. The [M3 report](M3-verification.md) includes a 100,000-example import and export, memory measurements and cancellation checks. Dataset Manager is ready for review. [GitHub milestones](https://github.com/XRedMzK/sft-dataset-studio/milestones) track the roadmap.
 
 [Report a bug](https://github.com/XRedMzK/sft-dataset-studio/issues/new?template=bug.yml) · [Request a feature](https://github.com/XRedMzK/sft-dataset-studio/issues/new?template=feature.yml) · [Contributing (RU)](../CONTRIBUTING.md) · [MIT license](../LICENSE)
 

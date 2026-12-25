@@ -6,23 +6,24 @@
 
 <p align="center">
   <a href="https://github.com/XRedMzK/sft-dataset-studio/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/XRedMzK/sft-dataset-studio/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-  <a href="CHANGELOG.md"><img alt="Studio 0.3.0" src="https://img.shields.io/badge/Studio-0.3.0-167865?labelColor=203039"></a>
+  <a href="CHANGELOG.md"><img alt="Studio 0.4.0" src="https://img.shields.io/badge/Studio-0.4.0-167865?labelColor=203039"></a>
   <a href="docs/schema/studio-v1.schema.json"><img alt="JSON Schema v1" src="https://img.shields.io/badge/JSON%20Schema-v1-6554a1?labelColor=203039"></a>
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/License-MIT-167865?labelColor=203039"></a>
 </p>
 
 <p align="center">
   <a href="#быстрый-старт">Быстрый старт</a> &nbsp;·&nbsp;
-  <a href="docs/M2.md">Руководство</a> &nbsp;·&nbsp;
+  <a href="docs/M3.md">Корпуса и JSONL</a> &nbsp;·&nbsp;
+  <a href="docs/M2.md">Редактор</a> &nbsp;·&nbsp;
   <a href="docs/ROADMAP.md">Дорожная карта</a> &nbsp;·&nbsp;
   <a href="docs/English.md">English</a>
 </p>
 
-[![Редактор в тёмной теме. Слева видна структура диалога, в центре аргументы и результат вызова, справа его свойства.](docs/screenshots/m2-tool-call.png)](docs/screenshots/m2-tool-call.png)
+[![Корпус в тёмной теме с фильтрами, тегами, фрагментами примеров и постраничной навигацией](docs/screenshots/m3-workspace.png)](docs/screenshots/m3-workspace.png)
 
-В SFT Dataset Studio можно собрать диалог по блокам, проверить связи между вызовами и результатами и скопировать весь пример в JSON. Данные хранятся на вашем компьютере в SQLite. Для работы редактора не нужны аккаунт, API-ключ или подключение к модели.
+Соберите диалог по блокам, откройте его в составе корпуса или перенесите выборку между проектами через Native Studio JSONL v1. Данные хранятся на вашем компьютере в SQLite. Для работы редактора не нужны аккаунт, API-ключ или подключение к модели.
 
-**Версия 0.3.0 · Visual Editor.** Редактор доступен из исходников, интерфейс на русском языке. Вызовы инструментов остаются записями в диалоге. Studio не выполняет их и не генерирует текст. Импорт и экспорт JSONL запланированы на [M3](https://github.com/XRedMzK/sft-dataset-studio/milestone/4).
+**0.4.0 · Dataset Manager.** Доступны поиск, массовые правки, сравнение корпусов и статистика. [Проверка на 100 000 примеров](docs/M3-verification.md) охватывает импорт, отмену, экспорт и повторное чтение. Интерфейс на русском языке. Studio хранит вызовы инструментов как данные. Выполнение инструментов, генерация и обучение в приложение не входят.
 
 ## Быстрый старт
 
@@ -40,7 +41,7 @@ sudo apt-get install -y build-essential pkg-config libwebkit2gtk-4.1-dev \
 </details>
 
 > [!IMPORTANT]
-> **При обновлении с 0.1.0 или 0.2.0** закройте Studio и сохраните копию `studio.sqlite3`. Первый запуск 0.3.0 обновит базу до схемы 3. Предыдущие версии не откроют обновлённый файл. [Подробнее о миграциях](docs/SQLite.md).
+> **При обновлении с 0.1.0 или 0.2.0** закройте Studio и сохраните копию `studio.sqlite3`. Первый запуск обновит базу до схемы 3. Версии 0.1 и 0.2 не откроют обновлённый файл. При переходе с 0.3.0 схема не меняется. [Подробнее о миграциях](docs/SQLite.md).
 
 ```bash
 git clone https://github.com/XRedMzK/sft-dataset-studio.git
@@ -51,7 +52,20 @@ npm run tauri dev
 
 Для повторного запуска достаточно `npm run tauri dev` в папке проекта. Команда `npm run dev` открывает только веб-интерфейс Vite без доступа к SQLite.
 
+## Работа с корпусами
+
+1. Откройте **Корпуса** в верхней панели. Создайте пустой корпус или выберите **Импорт JSONL**. [Руководство M3](docs/M3.md) содержит минимальный файл и правила обработки повторов.
+2. Нажмите название корпуса. Введите текст или ID, точный тег либо фрагмент метаданных и нажмите **Найти**. Чтобы отредактировать пример, откройте его строку.
+3. Отметьте нужные строки или выберите все совпадения. В **Действиях** проверьте предварительный просмотр. **Экспорт** запишет весь корпус или выделение.
+4. Для поиска точных совпадений и просмотра статистики снимите выделение. Удаление копий требует выбора сохраняемой записи и подтверждения.
+
+| Локальная библиотека | Потоковый импорт |
+| :---: | :---: |
+| [![Карточки корпусов](docs/screenshots/m3-library.png)](docs/screenshots/m3-library.png) | [![Импорт и отмена](docs/screenshots/m3-import.png)](docs/screenshots/m3-import.png) |
+
 ## Первый пример
+
+[![Визуальный редактор с аргументами и результатом вызова инструмента](docs/screenshots/m2-tool-call.png)](docs/screenshots/m2-tool-call.png)
 
 1. В пустой базе Studio создаст корпус «Мои примеры» и откроет чистый пример. Выберите **User** и введите текст.
 2. Нажмите <kbd>Ctrl</kbd> + <kbd>B</kbd>, добавьте **Assistant** и заполните ответ. Перетащите блок за точки слева, если нужно изменить порядок.
@@ -87,9 +101,10 @@ Studio записывает изменения после паузы в 650 мс
 | --- | --- | --- |
 | [M0 · Project Foundation](docs/M0.md) | Оболочка приложения и диагностика хранилища | [Окружение и сборка](docs/M0-verification.md) |
 | [M1 · Data Core](docs/M1.md) | Модель, SQLite, миграции и [пример записи](docs/schema/example-extended.json) | [Проверки ядра](docs/M1-verification.md) |
-| [M2 · Visual Editor](docs/M2.md) | Визуальный редактор 0.3.0 на проверке | [116 тестов и проверка на 4096 блоках](docs/M2-verification.md) |
+| [M2 · Visual Editor](docs/M2.md) | Визуальный редактор 0.3.0 | [116 тестов и проверка на 4096 блоках](docs/M2-verification.md) |
+| [M3 · Dataset Manager](docs/M3.md) | Работа с корпусами и обмен Native Studio JSONL v1, 0.4.0 на проверке | [Проверки, нагрузка и память](docs/M3-verification.md) |
 
-Следующие этапы посвящены управлению корпусами, проверке данных и поддержке дополнительных форматов. [Критерии M0–M5](docs/ROADMAP.md) · [GitHub Milestones](https://github.com/XRedMzK/sft-dataset-studio/milestones) · [История версий](CHANGELOG.md)
+После проверки M3 следующий этап посвящён контролю качества данных. [Критерии M0–M5](docs/ROADMAP.md) · [GitHub Milestones](https://github.com/XRedMzK/sft-dataset-studio/milestones) · [История версий](CHANGELOG.md)
 
 <details>
 <summary><strong>Проверить Data Core без графической среды</strong></summary>

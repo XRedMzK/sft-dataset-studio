@@ -14,6 +14,7 @@ import {
   Moon,
   PanelsTopLeft,
   Sun,
+  ShieldCheck,
   X,
 } from "lucide-react";
 import logo from "../../../app-icon.svg";
@@ -116,6 +117,14 @@ export function TopBar({
         <button aria-pressed={preview} aria-label="JSON Preview" onClick={() => onPreview(true)}>
           <Braces />
           JSON
+        </button>
+        <button
+          aria-label="Проверка"
+          title="Проверить пример или корпус"
+          onClick={() => void load("validation")}
+        >
+          <ShieldCheck />
+          <span>Проверка</span>
         </button>
       </div>
       <div className="top-section end">

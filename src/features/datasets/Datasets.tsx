@@ -9,9 +9,11 @@ import {
   Plus,
   RefreshCw,
   Sun,
+  ShieldCheck,
   Upload,
 } from "lucide-react";
 import logo from "../../../app-icon.svg";
+import type { Target } from "../../lib/validation";
 import type { Entry } from "../../lib/editor";
 import {
   empty,
@@ -50,7 +52,7 @@ type Props = {
   onTheme: () => void;
   initial: Location | null;
   remember: (where: Location | null) => void;
-  open: (entry?: Entry | { newIn: string }) => void;
+  open: (entry?: Entry | { newIn: string } | { validate: Target }) => void;
   busy: boolean;
   failure: string;
 };
@@ -250,7 +252,20 @@ export default function Datasets({ dark, onTheme, initial, remember, open, busy,
                 </div>
                 <Tags tags={current?.tags} />
               </div>
-              <div className="dm-row">
+              <div className="dm-row dm-actions">
+                {current && (
+                  <button
+                    className="dm-btn"
+                    onClick={() =>
+                      open({
+                        validate: { dataset: current.id, name: current.name, selected: count > 0 },
+                      })
+                    }
+                  >
+                    <ShieldCheck />
+                    Проверка
+                  </button>
+                )}
                 <button className="dm-btn" onClick={() => void show("import")}>
                   <Download />
                   Импорт JSONL

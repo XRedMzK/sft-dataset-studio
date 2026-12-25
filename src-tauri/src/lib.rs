@@ -16,6 +16,7 @@
 
 pub mod core;
 pub mod dataset;
+pub mod validator;
 
 #[cfg(feature = "desktop")]
 mod commands;

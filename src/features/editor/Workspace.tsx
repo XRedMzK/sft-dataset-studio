@@ -1,9 +1,11 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { errorMessage, sqlite, type Backend, type Entry, type Snapshot } from "../../lib/editor";
 import type { Location } from "../../lib/datasets";
+import type { Inspection, Target } from "../../lib/validation";
 import { Session } from "./session";
 import { Editor } from "./Editor";
 
+const Validation = lazy(() => import("../validation/Validation"));
 const Datasets = lazy(() => import("../datasets/Datasets"));
 
 interface WorkspaceProps {
@@ -19,7 +21,16 @@ interface OpenFile {
   list: Entry[];
   instance: number;
 }
-export type Request = Entry | { newIn: string } | "datasets" | "new" | "copy" | "reload";
+export type Request =
+  | Entry
+  | Inspection
+  | "validation"
+  | { validate: Target }
+  | { newIn: string }
+  | "datasets"
+  | "new"
+  | "copy"
+  | "reload";
 const LAST = "studio.last-example";
 function remember(entry: Entry) {
   try {
@@ -47,6 +58,7 @@ function lastOf(list: Entry[]) {
 }
 
 export function Workspace({ backend = sqlite, ...props }: WorkspaceProps) {
+  const [validation, setValidation] = useState<Target>();
   const [manager, setManager] = useState(false);
   const position = useRef<Location | null>(null);
   const [file, setFile] = useState<OpenFile>();
@@ -62,7 +74,28 @@ export function Workspace({ backend = sqlite, ...props }: WorkspaceProps) {
     try {
       if (file && request !== "copy" && request !== "reload" && !(await file.session.flush()))
         return;
+      if (
+        request === "validation" ||
+        (request && typeof request === "object" && "validate" in request)
+      ) {
+        if (request === "validation") {
+          if (file)
+            setValidation({
+              dataset: file.entry.datasetId,
+              name: file.entry.datasetName,
+              id: file.entry.id,
+            });
+        } else setValidation(request.validate);
+        setManager(false);
+        return;
+      }
+      if (!request && validation?.id && file) {
+        // Going back from the report keeps the editor's undo stack and selection.
+        setValidation(undefined);
+        return;
+      }
       if (request === "datasets") {
+        setValidation(undefined);
         setManager(true);
         return;
       }
@@ -74,6 +107,7 @@ export function Workspace({ backend = sqlite, ...props }: WorkspaceProps) {
       if (cancelled()) return;
       let list = entries ?? [];
       if (!request && !manager && !list.length && (entries === null || include)) {
+        setValidation(undefined);
         setManager(true);
         return;
       }
@@ -96,15 +130,22 @@ export function Workspace({ backend = sqlite, ...props }: WorkspaceProps) {
       const { doc } = session.get();
       const entry = list.find((e) => e.id === doc.id && e.datasetId === doc.dataset_id);
       if (!entry) throw "conflict";
+      if (request && typeof request === "object" && "focusId" in request) {
+        if (request.revision !== snapshot.revision) throw "staleReport";
+        session.select(request.focusId);
+      }
+      setValidation(undefined);
       remember(entry);
       setManager(false);
       setFile({ session, entry, list, instance: (file?.instance ?? 0) + 1 });
     } catch (error) {
       if (!cancelled())
         setFailure(
-          error instanceof Error
-            ? "Не удалось открыть пример. Проверьте структуру данных."
-            : errorMessage(error),
+          error === "staleReport"
+            ? "Пример изменился. Проверьте изменения и откройте замечание ещё раз."
+            : error instanceof Error
+              ? "Не удалось открыть пример. Проверьте структуру данных."
+              : errorMessage(error),
         );
     } finally {
       lock.current = false;
@@ -122,6 +163,26 @@ export function Workspace({ backend = sqlite, ...props }: WorkspaceProps) {
     };
   }, [attempt, backend]);
   useEffect(() => () => file?.session.dispose(), [file]);
+  if (validation)
+    return (
+      <Suspense
+        fallback={
+          <div className="workspace-loading" role="status">
+            Открываем проверку…
+          </div>
+        }
+      >
+        <Validation
+          target={validation}
+          clearFailure={() => setFailure("")}
+          dark={props.dark}
+          onTheme={props.onTheme}
+          busy={busy}
+          failure={failure}
+          open={(request) => void load(request)}
+        />
+      </Suspense>
+    );
   if (manager)
     return (
       <Suspense

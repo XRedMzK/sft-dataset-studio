@@ -41,7 +41,7 @@ fn canonical(input: &str, out: &mut String) -> Result<()> {
     Ok(())
 }
 
-fn content(mut e: Example) -> Result<String> {
+pub(super) fn content(mut e: Example) -> Result<String> {
     for turn in &mut e.turns {
         turn.id.clear();
         for block in &mut turn.blocks {

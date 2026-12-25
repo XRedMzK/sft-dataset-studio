@@ -1,3 +1,4 @@
+import type { ValidationCommands } from "./validation";
 import { Channel, invoke } from "@tauri-apps/api/core";
 
 export interface Details {
@@ -87,7 +88,7 @@ export const statsLabels = {
   tagged: "Примеры с тегами",
 };
 export type Stats = Record<keyof typeof statsLabels, number>;
-interface Commands {
+interface Commands extends ValidationCommands {
   catalog: [{ offset: number }, { items: Card[]; total: number }];
   destinations: [unknown, Targets];
   details: [{ id: string | null; fields: Details }, string];

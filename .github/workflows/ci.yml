@@ -48,9 +48,9 @@ jobs:
           cargo test --locked --no-default-features --features sqlite
           cargo clippy --locked --all-targets -- -D warnings
           cargo test --locked
-      - name: Check 100,000-record JSONL round trip
+      - name: Check exchange and validation on 100,000 records
         working-directory: src-tauri
-        run: cargo test --locked --release --no-default-features --features sqlite --test volume -- --ignored --nocapture
+        run: cargo test --locked --release --no-default-features --features sqlite --test volume -- --ignored --nocapture --test-threads=1
       - name: Check declared licenses
         run: npm run licenses
       - name: Build desktop executable

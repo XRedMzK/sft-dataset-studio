@@ -25,13 +25,7 @@ fn volume(n: i64) {
     let output = dir.path().join("output.jsonl");
     let again = dir.path().join("again.jsonl");
     let mut db = SqliteStore::open(dir.path()).unwrap();
-    let mut out = BufWriter::new(File::create(&input).unwrap());
-    writeln!(out,r#"{{"record":"dataset","schema_version":1,"id":"d","name":"[load]","example_count":{n},"tags":["test"],"ext":1.23000000000000000003}}"#).unwrap();
-    for i in 0..n {
-        writeln!(out,r#"{{"record":"example","schema_version":1,"id":"e{i}","dataset_id":"d","turns":[{{"id":"t","role":"user","scope":"main","blocks":[{{"id":"u","kind":"text","version":1,"data":{{"text":"[тест {i} 🧩]"}}}}]}},{{"id":"s","role":"assistant","scope":"main","blocks":[{{"id":"a","kind":"text","version":1,"data":{{"text":"[fixture]","v":9007199254740993}}}}]}}],"meta":{{"index":{i}}},"tags":["volume"]}}"#).unwrap()
-    }
-    out.flush().unwrap();
-    drop(out);
+    write_fixture(n, &input);
     println!("records={n} input={}", input.metadata().unwrap().len());
     let start = Instant::now();
     let job = Job::default();
@@ -173,4 +167,134 @@ fn several_thousand_records() {
 #[ignore = "Run explicitly in release mode with --ignored --nocapture"]
 fn hundred_thousand_records() {
     volume(100_000)
+}
+
+fn write_fixture(n: i64, input: &std::path::Path) {
+    let mut out = BufWriter::new(File::create(input).unwrap());
+    writeln!(out,r#"{{"record":"dataset","schema_version":1,"id":"d","name":"[load]","example_count":{n},"tags":["test"],"ext":1.23000000000000000003}}"#).unwrap();
+    for i in 0..n {
+        writeln!(out,r#"{{"record":"example","schema_version":1,"id":"e{i}","dataset_id":"d","turns":[{{"id":"t","role":"user","scope":"main","blocks":[{{"id":"u","kind":"text","version":1,"data":{{"text":"[тест {i} 🧩]"}}}}]}},{{"id":"s","role":"assistant","scope":"main","blocks":[{{"id":"a","kind":"text","version":1,"data":{{"text":"[fixture]","v":9007199254740993}}}}]}}],"meta":{{"index":{i}}},"tags":["volume"]}}"#).unwrap()
+    }
+    out.flush().unwrap();
+    drop(out);
+}
+
+#[test]
+#[ignore = "Run separately in release mode"]
+fn validation_hundred_thousand_records() {
+    use sft_dataset_studio::{
+        database::{IssueFilter, ReportFormat, ValidationScope},
+        validator::{Preset, Profile},
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("input.jsonl");
+    let mut db = SqliteStore::open(dir.path()).unwrap();
+    let job = Job::default();
+    let n = 100_000;
+    write_fixture(n, &input);
+    let start = Instant::now();
+    db.import_jsonl(&input, None, None, Policy::Skip, &job)
+        .unwrap();
+    memory("import", start);
+    let profile = Profile::preset(Preset::Reasoning);
+    let cancel = Job::default();
+    let stopped = cancel.clone().with_report(move |p| {
+        if p.done >= 32768 {
+            cancel.cancel()
+        }
+    });
+    let start = Instant::now();
+    assert!(matches!(
+        db.interruptible(&stopped, |db| db.validate_scope(
+            "d",
+            ValidationScope::All,
+            &profile,
+            &stopped
+        )),
+        Err(StoreError::Cancelled)
+    ));
+    assert!(db.validation_state("d").unwrap().report.is_none());
+    memory("cancel + rollback", start);
+    let start = Instant::now();
+    let report = db
+        .interruptible(&job, |db| {
+            db.validate_scope("d", ValidationScope::All, &profile, &job)
+        })
+        .unwrap();
+    assert_eq!(
+        (
+            report.checked,
+            report.reused,
+            report.stats.turns,
+            report.warnings,
+            report.errors
+        ),
+        (100000, 0, 200000, 100000, 0)
+    );
+    assert_eq!(report.stats.blocks["text"], 200000);
+    memory("validation + aggregation", start);
+    println!(
+        "source={} cache={}",
+        dir.path().join("studio.sqlite3").metadata().unwrap().len(),
+        dir.path()
+            .join("validation.sqlite3")
+            .metadata()
+            .unwrap()
+            .len()
+    );
+    let start = Instant::now();
+    let page = db
+        .validation_issues(
+            "d",
+            &report.run_id,
+            &IssueFilter {
+                grouped: true,
+                ..Default::default()
+            },
+            99960,
+        )
+        .unwrap();
+    assert_eq!(page.items.len(), 40);
+    assert_eq!(page.items[39].issue.example_id.as_deref(), Some("e99999"));
+    memory("last 40 issues", start);
+    let start = Instant::now();
+    let mut example = db.get_example("d", "e50000").unwrap();
+    example.set_text("a", "").unwrap();
+    db.update_example(&example).unwrap();
+    let changed = db.recheck("d", &report.run_id, &job).unwrap();
+    assert_eq!(
+        (
+            changed.checked,
+            changed.reused,
+            changed.errors,
+            changed.warnings
+        ),
+        (1, 99999, 1, 100000)
+    );
+    memory("edit + incremental", start);
+    for f in [ReportFormat::Json, ReportFormat::Csv] {
+        let start = Instant::now();
+        let file = dir.path().join(format!("report.{}", f.extension()));
+        assert_eq!(
+            db.export_validation("d", &changed.run_id, f, &file, &job)
+                .unwrap(),
+            100001
+        );
+        println!("{} bytes={}", f.extension(), file.metadata().unwrap().len());
+        memory(f.extension(), start);
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let status = fs::read_to_string("/proc/self/status").unwrap();
+        let peak = status
+            .lines()
+            .find_map(|s| s.strip_prefix("VmHWM:"))
+            .unwrap()
+            .split_whitespace()
+            .next()
+            .unwrap()
+            .parse::<usize>()
+            .unwrap();
+        assert!(peak < 128 * 1024, "validation peak RSS {peak} KiB");
+    }
 }

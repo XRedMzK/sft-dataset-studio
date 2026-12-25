@@ -1,5 +1,9 @@
 use super::editor::EditorStore;
 use crate::database::{Change, Details, Filter, Job, Policy, Progress, SqliteStore, StoreError};
+use crate::{
+    database::{IssueFilter, ReportFormat, ValidationScope},
+    validator::{Profile, RULES},
+};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
@@ -96,6 +100,29 @@ pub(crate) enum Action {
     Statistics {
         dataset: String,
     },
+    ValidationInfo {
+        dataset: String,
+    },
+    Validate {
+        dataset: String,
+        scope: ValidationScope,
+        profile: Profile,
+    },
+    Recheck {
+        dataset: String,
+        run: String,
+    },
+    ValidationIssues {
+        dataset: String,
+        run: String,
+        filter: IssueFilter,
+        offset: u32,
+    },
+    ExportReport {
+        dataset: String,
+        run: String,
+        format: ReportFormat,
+    },
     Analyze,
     Issues {
         offset: u32,
@@ -180,6 +207,38 @@ fn execute(
             count,
         } => value(db.apply_selection(&dataset, &change, count, job)?),
         Statistics { dataset } => value(db.statistics(&dataset)?),
+        ValidationInfo { dataset } => {
+            Ok(json!({"state":db.validation_state(&dataset)?,"rules":RULES}))
+        }
+        Validate {
+            dataset,
+            scope,
+            profile,
+        } => value(db.validate_scope(&dataset, scope, &profile, job)?),
+        Recheck { dataset, run } => value(db.recheck(&dataset, &run, job)?),
+        ValidationIssues {
+            dataset,
+            run,
+            filter,
+            offset,
+        } => value(db.validation_issues(&dataset, &run, &filter, offset)?),
+        ExportReport {
+            dataset,
+            run,
+            format,
+        } => {
+            let ext = format.extension();
+            let file = app
+                .dialog()
+                .file()
+                .set_title("Сохранить отчёт проверки")
+                .add_filter(ext.to_uppercase(), &[ext])
+                .set_file_name(format!("validation.{ext}"))
+                .blocking_save_file()
+                .ok_or(StoreError::Cancelled)?;
+            let path = file.into_path().map_err(|_| no_file)?;
+            value(db.export_validation(&dataset, &run, format, &path, job)?)
+        }
         Analyze => {
             *source = None;
             let file = app

@@ -1,0 +1,86 @@
+use rusqlite::{Connection, TransactionBehavior};
+
+use super::StorageError;
+
+const APP_ID: i32 = i32::from_be_bytes(*b"SFTS");
+const MIGRATIONS: &[&str] = &[include_str!("001_app_meta.sql")];
+
+pub(super) fn prepare(db: &mut Connection) -> Result<u32, StorageError> {
+    migrate(db, MIGRATIONS)
+}
+
+fn migrate(db: &mut Connection, steps: &[&str]) -> Result<u32, StorageError> {
+    // Check the version under the same lock as the migration, even on first launch.
+    let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let version: i32 = tx.pragma_query_value(None, "user_version", |row| row.get(0))?;
+    let start = usize::try_from(version).map_err(|_| StorageError::InvalidDatabase)?;
+    if start > steps.len() {
+        return Err(StorageError::NewerSchema);
+    }
+
+    let id: i32 = tx.pragma_query_value(None, "application_id", |row| row.get(0))?;
+    if start == 0 {
+        let occupied: bool =
+            tx.query_row("SELECT EXISTS(SELECT 1 FROM sqlite_schema)", [], |r| {
+                r.get(0)
+            })?;
+        if id != 0 || occupied {
+            return Err(StorageError::InvalidDatabase);
+        }
+        tx.pragma_update(None, "application_id", APP_ID)?;
+    } else if id != APP_ID {
+        return Err(StorageError::InvalidDatabase);
+    }
+
+    let target = u32::try_from(steps.len()).map_err(|_| StorageError::Unavailable)?;
+    for sql in &steps[start..] {
+        tx.execute_batch(sql)?;
+    }
+    if start < steps.len() {
+        tx.pragma_update(None, "user_version", target)?;
+    }
+    let intact: String = tx.query_row("PRAGMA quick_check(1)", [], |row| row.get(0))?;
+    if intact != "ok" {
+        return Err(StorageError::InvalidDatabase);
+    }
+    tx.prepare("SELECT key, value FROM app_meta LIMIT 0")
+        .map_err(|_| StorageError::InvalidDatabase)?;
+    tx.commit()?;
+    Ok(target)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn failed_step_rolls_back_tables_file_id_and_version() {
+        let mut db = Connection::open_in_memory().unwrap();
+        let steps = [MIGRATIONS[0], "INSERT INTO missing_table VALUES(1)"];
+        assert!(migrate(&mut db, &steps).is_err());
+        for key in ["user_version", "application_id"] {
+            let value: i32 = db.pragma_query_value(None, key, |r| r.get(0)).unwrap();
+            assert_eq!(value, 0);
+        }
+        let count: u32 = db
+            .query_row("SELECT count(*) FROM sqlite_schema", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(count, 0);
+        assert_eq!(prepare(&mut db), Ok(1));
+    }
+
+    #[test]
+    fn database_lock_is_retryable() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("locked.sqlite3");
+        let mut first = Connection::open(&path).unwrap();
+        let mut second = Connection::open(&path).unwrap();
+        second.busy_timeout(std::time::Duration::ZERO).unwrap();
+        let lock = first
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .unwrap();
+        assert_eq!(prepare(&mut second), Err(StorageError::Busy));
+        lock.rollback().unwrap();
+        assert_eq!(prepare(&mut second), Ok(1));
+    }
+}

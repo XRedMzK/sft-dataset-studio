@@ -1,0 +1,81 @@
+{
+  "record": "example",
+  "schema_version": 1,
+  "id": "e1",
+  "dataset_id": "d1",
+  "extension": { "preserve": true },
+  "turns": [
+    {
+      "id": "t1",
+      "scope": "history",
+      "role": "system",
+      "blocks": [
+        { "id": "b1", "kind": "text", "version": 1, "data": { "text": "[system]" } }
+      ]
+    },
+    {
+      "id": "t2",
+      "scope": "history",
+      "role": "user",
+      "blocks": [
+        { "id": "b2", "kind": "text", "version": 1, "data": { "text": "[history]" } }
+      ]
+    },
+    {
+      "id": "t3",
+      "scope": "main",
+      "role": null,
+      "blocks": [
+        { "id": "b3", "kind": "summary", "version": 1, "data": { "text": "[summary]" } },
+        { "id": "b4", "kind": "context", "version": 1, "data": { "text": "[контекст]\n[第二行]" } }
+      ]
+    },
+    {
+      "id": "t4",
+      "scope": "main",
+      "role": "user",
+      "blocks": [
+        { "id": "b5", "kind": "text", "version": 1, "data": { "text": "[user]" } },
+        { "id": "b6", "kind": "org.example.image", "version": 2, "data": { "asset_ref": "asset-1" } }
+      ]
+    },
+    {
+      "id": "t5",
+      "scope": "main",
+      "role": "assistant",
+      "extension": "turn",
+      "blocks": [
+        { "id": "b7", "kind": "thinking", "version": 1, "data": { "channel": "custom", "text": "[thinking]" } },
+        {
+          "id": "b8",
+          "kind": "tool_call",
+          "version": 1,
+          "data": { "call_id": "A", "name": "stub", "arguments": { "n": 1 }, "extension": [true, null] }
+        },
+        {
+          "id": "b9",
+          "kind": "tool_call",
+          "version": 1,
+          "data": { "call_id": "B", "name": "stub", "arguments": "{\"n\":2}" }
+        }
+      ]
+    },
+    {
+      "id": "t6",
+      "scope": "main",
+      "role": "tool",
+      "blocks": [
+        { "id": "b10", "kind": "tool_result", "version": 1, "data": { "call_id": "B", "output": null } },
+        { "id": "b11", "kind": "tool_result", "version": 1, "data": { "call_id": "A", "output": [0] } }
+      ]
+    },
+    {
+      "id": "t7",
+      "scope": "main",
+      "role": "assistant",
+      "blocks": [
+        { "id": "b12", "kind": "text", "version": 1, "data": { "text": "[assistant]" }, "extension": "block" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "record": "dataset",
+  "schema_version": 1,
+  "id": "d1",
+  "name": "Проверка структуры v1",
+  "meta": { "purpose": "schema-test" },
+  "extension": { "unknown": [null, 9007199254740993] }
+}

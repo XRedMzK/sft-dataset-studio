@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SFT Dataset Studio · internal record v1",
+  "$comment": "Extra properties are intentional at every level. The codec must preserve them.",
+  "oneOf": [
+    { "$ref": "#/$defs/dataset" },
+    { "$ref": "#/$defs/example" }
+  ],
+  "$defs": {
+    "key": { "type": "string", "minLength": 1 },
+    "entity": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": { "$ref": "#/$defs/key" },
+        "meta": { "type": "object" }
+      }
+    },
+    "dataset": {
+      "$ref": "#/$defs/entity",
+      "required": ["record", "schema_version", "name"],
+      "properties": {
+        "record": { "const": "dataset" },
+        "schema_version": { "const": 1 },
+        "name": { "type": "string" }
+      }
+    },
+    "example": {
+      "$ref": "#/$defs/entity",
+      "required": ["record", "schema_version", "dataset_id", "turns"],
+      "properties": {
+        "record": { "const": "example" },
+        "schema_version": { "const": 1 },
+        "dataset_id": { "$ref": "#/$defs/key" },
+        "turns": { "type": "array", "items": { "$ref": "#/$defs/turn" } }
+      }
+    },
+    "turn": {
+      "$ref": "#/$defs/entity",
+      "required": ["role", "scope", "blocks"],
+      "properties": {
+        "role": { "type": ["string", "null"], "minLength": 1 },
+        "scope": { "enum": ["history", "main"] },
+        "blocks": { "type": "array", "items": { "$ref": "#/$defs/block" } }
+      }
+    },
+    "block": {
+      "$ref": "#/$defs/entity",
+      "required": ["kind", "version", "data"],
+      "properties": {
+        "kind": { "$ref": "#/$defs/key" },
+        "version": { "type": "integer", "minimum": 1 },
+        "data": true
+      },
+      "if": { "properties": { "version": { "const": 1 } } },
+      "then": {
+        "allOf": [
+          {
+            "if": { "properties": { "kind": { "enum": ["text", "context", "summary", "thinking"] } } },
+            "then": { "properties": { "data": { "$ref": "#/$defs/text" } } }
+          },
+          {
+            "if": { "properties": { "kind": { "const": "thinking" } } },
+            "then": { "properties": { "data": { "properties": { "channel": { "type": "string" } } } } }
+          },
+          {
+            "if": { "properties": { "kind": { "const": "tool_call" } } },
+            "then": { "properties": { "data": { "$ref": "#/$defs/call" } } }
+          },
+          {
+            "if": { "properties": { "kind": { "const": "tool_result" } } },
+            "then": { "properties": { "data": { "$ref": "#/$defs/result" } } }
+          }
+        ]
+      }
+    },
+    "text": {
+      "type": "object",
+      "required": ["text"],
+      "properties": { "text": { "type": "string" } }
+    },
+    "call": {
+      "type": "object",
+      "required": ["call_id", "name", "arguments"],
+      "properties": {
+        "call_id": { "$ref": "#/$defs/key" },
+        "name": { "$ref": "#/$defs/key" },
+        "arguments": true
+      }
+    },
+    "result": {
+      "type": "object",
+      "required": ["call_id", "output"],
+      "properties": {
+        "call_id": { "$ref": "#/$defs/key" },
+        "output": true
+      }
+    }
+  }
+}

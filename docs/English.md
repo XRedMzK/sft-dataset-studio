@@ -6,13 +6,14 @@
 
 <p align="center">
   <a href="https://github.com/XRedMzK/sft-dataset-studio/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/XRedMzK/sft-dataset-studio/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-  <a href="../CHANGELOG.md"><img alt="Studio 0.4.0" src="https://img.shields.io/badge/Studio-0.4.0-167865?labelColor=203039"></a>
+  <a href="../CHANGELOG.md"><img alt="Studio 0.5.0" src="https://img.shields.io/badge/Studio-0.5.0-167865?labelColor=203039"></a>
   <a href="schema/studio-v1.schema.json"><img alt="JSON Schema v1" src="https://img.shields.io/badge/JSON%20Schema-v1-6554a1?labelColor=203039"></a>
   <a href="../LICENSE"><img alt="MIT" src="https://img.shields.io/badge/License-MIT-167865?labelColor=203039"></a>
 </p>
 
 <p align="center">
   <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
+  <a href="M4.md">Validation (RU)</a> &nbsp;·&nbsp;
   <a href="M3.md">Datasets and JSONL (RU)</a> &nbsp;·&nbsp;
   <a href="M2.md">Editor guide (RU)</a> &nbsp;·&nbsp;
   <a href="ROADMAP.md">Roadmap (RU)</a> &nbsp;·&nbsp;
@@ -21,9 +22,15 @@
 
 [![The three-pane editor showing a tool call, its JSON arguments, linked result and properties.](screenshots/m2-tool-call.png)](screenshots/m2-tool-call.png)
 
-**SFT Dataset Studio 0.4.0** lets you manage multiple datasets, edit conversations block by block and exchange full datasets or selections as Native Studio JSONL v1. Everything stays in a local SQLite database. The editor works offline and needs no account or model API key.
+**SFT Dataset Studio 0.5.0** lets you manage multiple datasets, edit conversations block by block and exchange full datasets or selections as Native Studio JSONL v1. Data stays in local SQLite files. The editor works offline and needs no account or model API key.
 
-The current desktop UI is in Russian. You can run the editor from source on Linux. Tool calls and results are inert records. Studio does not run tools, generate text or train models. The storage schema is unchanged from 0.3.0.
+The current desktop UI is in Russian. You can run the editor from source on Linux. Tool calls and results are inert records. Studio does not run tools, generate text or train models. The main database schema is unchanged from 0.3.0. The most recent completed report for each dataset lives in a separate `validation.sqlite3` file.
+
+## Validation
+
+Use **Проверка** in the editor or dataset workspace. Choose the active example, a selection or the whole dataset and a General, Reasoning, Agentic or Custom profile. Filter findings by severity or category and use **Открыть** to inspect a block. After manual edits, **Проверить изменения** reuses unchanged revisions and refreshes duplicate groups. The JSON and CSV buttons export the complete report. Validation leaves the source records unchanged.
+
+[![Validation dashboard, grouped issues and paths for a selection](screenshots/m4-selection.png)](M4.md)
 
 ## Quick start
 
@@ -103,7 +110,7 @@ cargo test --manifest-path src-tauri/Cargo.toml --locked
 npm run tauri build -- --no-bundle -- --locked
 ```
 
-On Linux the binary is `src-tauri/target/release/sft-dataset-studio`. The [M2 report](M2-verification.md) covers 116 tests and two layouts with 4,096 blocks each. The [M3 report](M3-verification.md) includes a 100,000-example import and export, memory measurements and cancellation checks. Dataset Manager is ready for review. [GitHub milestones](https://github.com/XRedMzK/sft-dataset-studio/milestones) track the roadmap.
+On Linux the binary is `src-tauri/target/release/sft-dataset-studio`. The [M2 report](M2-verification.md) covers 116 tests and two layouts with 4,096 blocks each. The [M3 report](M3-verification.md) includes a 100,000-example import and export, memory measurements and cancellation checks. The [M4 report](M4-verification.md) covers 100,000 validation findings, incremental scans and JSON and CSV export. [GitHub milestones](https://github.com/XRedMzK/sft-dataset-studio/milestones) track the roadmap.
 
 [Report a bug](https://github.com/XRedMzK/sft-dataset-studio/issues/new?template=bug.yml) · [Request a feature](https://github.com/XRedMzK/sft-dataset-studio/issues/new?template=feature.yml) · [Contributing (RU)](../CONTRIBUTING.md) · [MIT license](../LICENSE)
 

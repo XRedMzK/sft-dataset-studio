@@ -6,24 +6,27 @@
 
 <p align="center">
   <a href="https://github.com/XRedMzK/sft-dataset-studio/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/XRedMzK/sft-dataset-studio/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-  <a href="CHANGELOG.md"><img alt="Studio 0.4.0" src="https://img.shields.io/badge/Studio-0.4.0-167865?labelColor=203039"></a>
+  <a href="CHANGELOG.md"><img alt="Studio 0.5.0" src="https://img.shields.io/badge/Studio-0.5.0-167865?labelColor=203039"></a>
   <a href="docs/schema/studio-v1.schema.json"><img alt="JSON Schema v1" src="https://img.shields.io/badge/JSON%20Schema-v1-6554a1?labelColor=203039"></a>
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/License-MIT-167865?labelColor=203039"></a>
 </p>
 
 <p align="center">
   <a href="#быстрый-старт">Быстрый старт</a> &nbsp;·&nbsp;
+  <a href="docs/M4.md">Проверка данных</a> &nbsp;·&nbsp;
   <a href="docs/M3.md">Корпуса и JSONL</a> &nbsp;·&nbsp;
   <a href="docs/M2.md">Редактор</a> &nbsp;·&nbsp;
   <a href="docs/ROADMAP.md">Дорожная карта</a> &nbsp;·&nbsp;
   <a href="docs/English.md">English</a>
 </p>
 
-[![Корпус в тёмной теме с фильтрами, тегами, фрагментами примеров и постраничной навигацией](docs/screenshots/m3-workspace.png)](docs/screenshots/m3-workspace.png)
+[![Проверка данных в тёмной теме, замечания и переходы к блокам](docs/screenshots/m4-report.png)](docs/M4.md)
 
 Соберите диалог по блокам, откройте его в составе корпуса или перенесите выборку между проектами через Native Studio JSONL v1. Данные хранятся на вашем компьютере в SQLite. Для работы редактора не нужны аккаунт, API-ключ или подключение к модели.
 
-**0.4.0 · Dataset Manager.** Доступны поиск, массовые правки, сравнение корпусов и статистика. [Проверка на 100 000 примеров](docs/M3-verification.md) охватывает импорт, отмену, экспорт и повторное чтение. Интерфейс на русском языке. Studio хранит вызовы инструментов как данные. Выполнение инструментов, генерация и обучение в приложение не входят.
+**0.5.0 · Validation Engine.** Проверьте один пример, выделение или весь корпус. Откройте замечание в редакторе, внесите правку и проверьте только изменения. Отчёт можно сохранить в JSON или CSV. [Испытания на 100 000 примеров](docs/M4-verification.md) включают отмену и повторную проверку.
+
+Интерфейс на русском языке. Studio хранит вызовы инструментов как данные. Выполнение инструментов, генерация и обучение в приложение не входят.
 
 ## Быстрый старт
 
@@ -41,7 +44,7 @@ sudo apt-get install -y build-essential pkg-config libwebkit2gtk-4.1-dev \
 </details>
 
 > [!IMPORTANT]
-> **При обновлении с 0.1.0 или 0.2.0** закройте Studio и сохраните копию `studio.sqlite3`. Первый запуск обновит базу до схемы 3. Версии 0.1 и 0.2 не откроют обновлённый файл. При переходе с 0.3.0 схема не меняется. [Подробнее о миграциях](docs/SQLite.md).
+> **При обновлении с 0.1.0 или 0.2.0** закройте Studio и сохраните копию `studio.sqlite3`. Первый запуск обновит базу до схемы 3. Версии 0.1 и 0.2 не откроют обновлённый файл. При переходе с 0.3.0 и 0.4.0 схема основной базы остаётся прежней. [Подробнее о миграциях](docs/SQLite.md).
 
 ```bash
 git clone https://github.com/XRedMzK/sft-dataset-studio.git
@@ -52,7 +55,17 @@ npm run tauri dev
 
 Для повторного запуска достаточно `npm run tauri dev` в папке проекта. Команда `npm run dev` открывает только веб-интерфейс Vite без доступа к SQLite.
 
+## Проверка данных
+
+1. В редакторе или на странице корпуса нажмите **Проверка**. Выберите область и [профиль](docs/Validation-profiles.md). Нажмите **Проверить**.
+2. Отфильтруйте замечания по уровню и категории или найдите [код](docs/Validation-codes.md). Нажмите **Открыть** для перехода к указанному блоку. Все правки вносятся вручную.
+3. Вернитесь в раздел и нажмите **Проверить изменения**. Studio обновит прежний отчёт, включая обе стороны совпадений. **Сводка** покажет распределения и происхождение Thinking.
+
+[Руководство M4](docs/M4.md) · [Пример проверки выделения](docs/screenshots/m4-selection.png) · [Проверки и память](docs/M4-verification.md)
+
 ## Работа с корпусами
+
+[![Корпус с фильтрами и постраничной навигацией](docs/screenshots/m3-workspace.png)](docs/M3.md)
 
 1. Откройте **Корпуса** в верхней панели. Создайте пустой корпус или выберите **Импорт JSONL**. [Руководство M3](docs/M3.md) содержит минимальный файл и правила обработки повторов.
 2. Нажмите название корпуса. Введите текст или ID, точный тег либо фрагмент метаданных и нажмите **Найти**. Чтобы отредактировать пример, откройте его строку.
@@ -91,7 +104,7 @@ npm run tauri dev
 
 Studio записывает изменения после паузы в 650 мс. Если другая копия программы успела изменить пример, редактор предложит сохранить правки отдельно или загрузить новую версию. Отмена и повтор доступны для 100 операций в текущем примере до его закрытия.
 
-В Linux файл базы по умолчанию находится в `~/.local/share/studio.sftdataset.app/studio.sqlite3`. При заданном `XDG_DATA_HOME` приложение использует его вместо `~/.local/share`. Если база повреждена или её версия не поддерживается, Studio покажет ошибку и оставит файл на месте.
+В Linux файл базы по умолчанию находится в `~/.local/share/studio.sftdataset.app/studio.sqlite3`. При заданном `XDG_DATA_HOME` приложение использует его вместо `~/.local/share`. Если база повреждена или её версия не поддерживается, Studio покажет ошибку и оставит файл на месте. Последний завершённый отчёт каждого корпуса хранится отдельно в `validation.sqlite3` рядом с основной базой.
 
 ## Разработка
 
@@ -102,9 +115,10 @@ Studio записывает изменения после паузы в 650 мс
 | [M0 · Project Foundation](docs/M0.md) | Оболочка приложения и диагностика хранилища | [Окружение и сборка](docs/M0-verification.md) |
 | [M1 · Data Core](docs/M1.md) | Модель, SQLite, миграции и [пример записи](docs/schema/example-extended.json) | [Проверки ядра](docs/M1-verification.md) |
 | [M2 · Visual Editor](docs/M2.md) | Визуальный редактор 0.3.0 | [116 тестов и проверка на 4096 блоках](docs/M2-verification.md) |
-| [M3 · Dataset Manager](docs/M3.md) | Работа с корпусами и обмен Native Studio JSONL v1, 0.4.0 на проверке | [Проверки, нагрузка и память](docs/M3-verification.md) |
+| [M3 · Dataset Manager](docs/M3.md) | Работа с корпусами и обмен Native Studio JSONL v1, 0.4.0 | [Проверки, нагрузка и память](docs/M3-verification.md) |
+| [M4 · Validation Engine](docs/M4.md) | Проверки качества, сводка и отчёты, 0.5.0 | [Тесты, сборка и ограничения](docs/M4-verification.md) |
 
-После проверки M3 следующий этап посвящён контролю качества данных. [Критерии M0–M5](docs/ROADMAP.md) · [GitHub Milestones](https://github.com/XRedMzK/sft-dataset-studio/milestones) · [История версий](CHANGELOG.md)
+[M4 готов к проверке](docs/M4-verification.md). [Критерии M0–M5](docs/ROADMAP.md) · [GitHub Milestones](https://github.com/XRedMzK/sft-dataset-studio/milestones) · [История версий](CHANGELOG.md)
 
 <details>
 <summary><strong>Проверить Data Core без графической среды</strong></summary>

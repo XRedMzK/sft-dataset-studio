@@ -29,7 +29,7 @@ cargo test --manifest-path src-tauri/Cargo.toml --locked --no-default-features
 cargo test --manifest-path src-tauri/Cargo.toml --locked --no-default-features --features sqlite
 cargo clippy --manifest-path src-tauri/Cargo.toml --locked --all-targets -- -D warnings
 cargo test --manifest-path src-tauri/Cargo.toml --locked
-cargo test --manifest-path src-tauri/Cargo.toml --locked --release --no-default-features --features sqlite --test volume -- --ignored --nocapture
+cargo test --manifest-path src-tauri/Cargo.toml --locked --release --no-default-features --features sqlite --test volume -- --ignored --nocapture --test-threads=1
 npm run licenses
 npm run tauri build -- --no-bundle -- --locked
 ```
@@ -51,6 +51,13 @@ npm run tauri build -- --no-bundle -- --locked
 - Сверьтесь с [правилами обмена и массовых операций](docs/M3.md). Держите файловые пути, состав выделения, диагностику и результаты сравнения в Rust и SQLite. В React передавайте текущую страницу, итоговые счётчики и события прогресса.
 - В обычную проверку SQLite входит сценарий на 4096 примеров. Отдельная команда для `volume` выше запускает 100 000 примеров в release. Используйте свободный временный каталог. Для сравнимых замеров укажите тип файловой системы и отделяйте память WebView от процесса теста.
 - Для нового режима записи проверьте отмену во время обработки, ошибку после первых изменений, принадлежность примера, конфликт ревизии и восстановление после открытия новой сессии. Для экспорта сохраните прежний файл в случае ошибки.
+
+## Проверка данных
+
+- [Валидатор M4](docs/M4.md) получает записи по ссылке. В `src-tauri/src/validator/` не должно быть операций записи, запросов к сети, выполнения инструментов, зависимостей от SQLite и интерфейса. Не отправляйте в отчёт текст исходного сообщения.
+- Для нового правила укажите в [каталоге](src-tauri/src/validator/rules.rs) постоянный код, категорию, три уровня, объяснимое условие и возможную ручную проверку. Обновите [справочник](docs/Validation-codes.md) и [профили](docs/Validation-profiles.md). Сохраняйте смысл выпущенных кодов. При изменении правил измените версию валидатора для инвалидации прежних результатов.
+- В `src-tauri/tests/validation.rs` добавьте срабатывание с проверкой адреса и контрпример. В `validation_store.rs` проверяйте повторную проверку, отмену и неизменность источника. Для изменений интерфейса расширьте `tests/Validation.test.tsx`.
+- Сценарий `validation_hundred_thousand_records` запускается командой для `volume` выше. Для отдельного замера памяти запустите только нужный тест с `--exact` в отдельном процессе. В [протоколе M4](docs/M4-verification.md) приведены команды и параметры корпуса.
 
 ## Ручная проверка
 

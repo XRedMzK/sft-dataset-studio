@@ -2561,7 +2561,7 @@ dependencies = [
 
 [[package]]
 name = "sft-dataset-studio"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "rusqlite",
  "serde",
@@ -2569,6 +2569,9 @@ dependencies = [
  "tauri",
  "tauri-build",
  "tempfile",
+ "thiserror 2.0.24",
+ "time",
+ "uuid",
 ]
 
 [[package]]

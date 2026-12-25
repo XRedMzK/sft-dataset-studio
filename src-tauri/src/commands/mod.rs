@@ -59,7 +59,7 @@ mod tests {
                 "tauriVersion": tauri::VERSION,
                 "fileName": "studio.sqlite3",
                 "sqliteVersion": rusqlite::version(),
-                "schemaVersion": 1
+                "schemaVersion": 2
             })
         );
     }

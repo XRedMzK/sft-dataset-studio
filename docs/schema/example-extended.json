@@ -1,0 +1,110 @@
+{
+  "record": "example",
+  "schema_version": 1,
+  "id": "extended",
+  "dataset_id": "d1",
+  "tags": ["fixture", "UTF-8"],
+  "created_at": "2026-12-25T10:00:00Z",
+  "updated_at": "2026-12-25T10:00:00.01Z",
+  "meta": {"unknown": [{"flag": null}]},
+  "source_extension": {"preserve": 9007199254740993},
+  "turns": [
+    {
+      "id": "prior",
+      "scope": "history",
+      "role": "assistant",
+      "blocks": [
+        {
+          "id": "recorded",
+          "kind": "thinking",
+          "version": 1,
+          "data": {
+            "text": "[recorded]",
+            "provenance": {"origin": "recorded", "capture": {"mode": "fixture"}}
+          }
+        },
+        {"id": "reply", "kind": "text", "version": 1, "data": {"text": "[assistant]"}}
+      ]
+    },
+    {
+      "id": "prompt",
+      "scope": "main",
+      "role": "user",
+      "blocks": [
+        {"id": "request", "kind": "text", "version": 1, "data": {"text": "[user]"}}
+      ]
+    },
+    {
+      "id": "answer",
+      "scope": "main",
+      "role": "assistant",
+      "meta": {"turn_note": 1},
+      "vendor.turn": "v",
+      "blocks": [
+        {
+          "id": "manual",
+          "kind": "thinking",
+          "version": 1,
+          "data": {"text": "[manual]", "channel": "notes", "provenance": {"origin": "manual"}}
+        },
+        {
+          "id": "explanation",
+          "kind": "thinking",
+          "version": 1,
+          "meta": {"comment": "fixture"},
+          "vendor.block": true,
+          "data": {
+            "text": "[synthetic]",
+            "channel": "explanation",
+            "vendor.data": [null, true],
+            "provenance": {
+              "origin": "synthetic",
+              "provider": "fixture",
+              "model_id": "stub-1",
+              "generated_at": "2026-12-25T13:00:00+03:00",
+              "parameters": {"options": {"seed": 9007199254740993}},
+              "source_example_id": "e1",
+              "review_status": "pending",
+              "vendor.provenance": {"code": 42}
+            }
+          }
+        },
+        {
+          "id": "call1",
+          "kind": "tool_call",
+          "version": 1,
+          "data": {
+            "name": "stub",
+            "call_id": "C",
+            "schema": {"type": "object", "properties": {"value": {"type": "array"}}},
+            "arguments": {"value": [1, null, {"utf8": "Пример 🧩"}]}
+          }
+        }
+      ]
+    },
+    {
+      "id": "tool1",
+      "scope": "main",
+      "role": "tool",
+      "blocks": [
+        {"id": "response1", "kind": "tool_result", "version": 1, "data": {"call_id": "C", "output": {}}}
+      ]
+    },
+    {
+      "id": "followup",
+      "scope": "main",
+      "role": "assistant",
+      "blocks": [
+        {"id": "call2", "kind": "tool_call", "version": 1, "data": {"call_id": "D", "name": "stub", "arguments": {}}}
+      ]
+    },
+    {
+      "id": "tool2",
+      "scope": "main",
+      "role": "tool",
+      "blocks": [
+        {"id": "response2", "kind": "tool_result", "version": 1, "data": {"call_id": "D", "output": false}}
+      ]
+    }
+  ]
+}

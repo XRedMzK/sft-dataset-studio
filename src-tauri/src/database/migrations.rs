@@ -3,9 +3,13 @@ use rusqlite::{Connection, TransactionBehavior};
 use super::StorageError;
 
 const APP_ID: i32 = i32::from_be_bytes(*b"SFTS");
-const MIGRATIONS: &[&str] = &[include_str!("001_app_meta.sql")];
+const MIGRATIONS: &[&str] = &[
+    include_str!("001_app_meta.sql"),
+    include_str!("002_data_core.sql"),
+];
 
 pub(super) fn prepare(db: &mut Connection) -> Result<u32, StorageError> {
+    db.pragma_update(None, "foreign_keys", true)?;
     migrate(db, MIGRATIONS)
 }
 
@@ -45,6 +49,17 @@ fn migrate(db: &mut Connection, steps: &[&str]) -> Result<u32, StorageError> {
     }
     tx.prepare("SELECT key, value FROM app_meta LIMIT 0")
         .map_err(|_| StorageError::InvalidDatabase)?;
+    if target >= 2 {
+        for statement in [
+            "SELECT id, name, description, schema_version, created_at, updated_at, example_count, tags, meta, extra FROM datasets LIMIT 0",
+            "SELECT sequence, dataset_id, id, schema_version, created_at, updated_at, tags, meta, extra FROM examples LIMIT 0",
+            "SELECT dataset_id, example_id, id, position, scope, role, meta, extra FROM turns LIMIT 0",
+            "SELECT dataset_id, example_id, turn_id, id, position, kind, version, data, meta, extra FROM blocks LIMIT 0",
+        ] {
+            tx.prepare(statement)
+                .map_err(|_| StorageError::InvalidDatabase)?;
+        }
+    }
     tx.commit()?;
     Ok(target)
 }
@@ -66,7 +81,7 @@ mod tests {
             .query_row("SELECT count(*) FROM sqlite_schema", [], |r| r.get(0))
             .unwrap();
         assert_eq!(count, 0);
-        assert_eq!(prepare(&mut db), Ok(1));
+        assert_eq!(prepare(&mut db), Ok(2));
     }
 
     #[test]
@@ -81,6 +96,6 @@ mod tests {
             .unwrap();
         assert_eq!(prepare(&mut second), Err(StorageError::Busy));
         lock.rollback().unwrap();
-        assert_eq!(prepare(&mut second), Ok(1));
+        assert_eq!(prepare(&mut second), Ok(2));
     }
 }

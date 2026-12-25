@@ -1,6 +1,28 @@
+//! Internal Studio records. Core edits need no UI or database connection.
+//!
+//! ```
+//! use sft_dataset_studio::core::{Block, Dataset, Example, Role, Scope, Turn};
+//!
+//! let dataset = Dataset::new("Fixture");
+//! let mut example = dataset.new_example();
+//! let turn = Turn::new(Scope::Main, Some(Role::User));
+//! let id = turn.id.clone();
+//! example.insert_turn(0, turn)?;
+//! example.insert_block(&id, 0, Block::text("[user]"))?;
+//! let json = example.to_json()?;
+//! assert_eq!(Example::from_json(&json)?, example);
+//! # Ok::<(), sft_dataset_studio::core::CoreError>(())
+//! ```
+
+pub mod core;
+pub mod dataset;
+
+#[cfg(feature = "desktop")]
 mod commands;
+#[cfg(feature = "sqlite")]
 pub mod database;
 
+#[cfg(feature = "desktop")]
 pub fn run() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![commands::storage_status])

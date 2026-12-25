@@ -1,5 +1,8 @@
-//! Application metadata only. Dataset files have a separate lifecycle.
+//! Application database and storage for the internal records.
 mod migrations;
+mod store;
+
+pub use store::{SqliteStore, StoreError};
 
 use std::{fs, path::Path, time::Duration};
 
@@ -32,7 +35,7 @@ pub struct StorageInfo {
     pub schema_version: u32,
 }
 
-pub fn check_storage(directory: &Path) -> Result<StorageInfo, StorageError> {
+fn open_database(directory: &Path) -> Result<(Connection, u32), StorageError> {
     fs::create_dir_all(directory).map_err(|_| StorageError::Unavailable)?;
     let flags = OpenFlags::SQLITE_OPEN_READ_WRITE
         | OpenFlags::SQLITE_OPEN_CREATE
@@ -40,6 +43,11 @@ pub fn check_storage(directory: &Path) -> Result<StorageInfo, StorageError> {
     let mut db = Connection::open_with_flags(directory.join(FILE_NAME), flags)?;
     db.busy_timeout(Duration::from_secs(2))?;
     let schema_version = migrations::prepare(&mut db)?;
+    Ok((db, schema_version))
+}
+
+pub fn check_storage(directory: &Path) -> Result<StorageInfo, StorageError> {
+    let (_db, schema_version) = open_database(directory)?;
     Ok(StorageInfo {
         file_name: FILE_NAME,
         sqlite_version: rusqlite::version(),

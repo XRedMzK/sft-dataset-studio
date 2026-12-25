@@ -6,13 +6,14 @@
 
 <p align="center">
   <a href="https://github.com/XRedMzK/sft-dataset-studio/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/XRedMzK/sft-dataset-studio/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-  <a href="../CHANGELOG.md"><img alt="Studio 0.5.0" src="https://img.shields.io/badge/Studio-0.5.0-167865?labelColor=203039"></a>
+  <a href="../CHANGELOG.md"><img alt="Studio 0.6.0" src="https://img.shields.io/badge/Studio-0.6.0-167865?labelColor=203039"></a>
   <a href="schema/studio-v1.schema.json"><img alt="JSON Schema v1" src="https://img.shields.io/badge/JSON%20Schema-v1-6554a1?labelColor=203039"></a>
   <a href="../LICENSE"><img alt="MIT" src="https://img.shields.io/badge/License-MIT-167865?labelColor=203039"></a>
 </p>
 
 <p align="center">
   <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
+  <a href="M5.md">Advanced features (RU)</a> &nbsp;·&nbsp;
   <a href="M4.md">Validation (RU)</a> &nbsp;·&nbsp;
   <a href="M3.md">Datasets and JSONL (RU)</a> &nbsp;·&nbsp;
   <a href="M2.md">Editor guide (RU)</a> &nbsp;·&nbsp;
@@ -22,9 +23,15 @@
 
 [![The three-pane editor showing a tool call, its JSON arguments, linked result and properties.](screenshots/m2-tool-call.png)](screenshots/m2-tool-call.png)
 
-**SFT Dataset Studio 0.5.0** lets you manage multiple datasets, edit conversations block by block and exchange full datasets or selections as Native Studio JSONL v1. Data stays in local SQLite files. The editor works offline and needs no account or model API key.
+**SFT Dataset Studio 0.6.0** lets you manage multiple datasets, edit conversations block by block and exchange full datasets or selections as Native Studio JSONL v1. Data stays in local SQLite files. The editor works offline and needs no account or model API key.
 
-The current desktop UI is in Russian. You can run the editor from source on Linux. Tool calls and results are inert records. Studio does not run tools, generate text or train models. The main database schema is unchanged from 0.3.0. The most recent completed report for each dataset lives in a separate `validation.sqlite3` file.
+The current desktop UI is in Russian. You can run the editor from source on Linux. Tool calls and results are inert records. Studio does not run tools, generate text or train models. The internal JSON format remains at v1. The most recent completed report for each dataset lives in a separate `validation.sqlite3` file.
+
+## Advanced features
+
+Open **Корпуса → Инструменты** or the layers icon in the editor. **Конвертация** previews local JSONL and JSON files, the current dataset or a selection. Use **Новый корпус Studio** to import into a separate dataset. [Profiles](Conversion-profiles.md) include Hugging Face Messages, Conversations, Prompt/Completion, structured Text, ShareGPT and a saved custom mapping. Compatibility varies by schema. The optional `_studio_v1` extension carries all original blocks and metadata, including Thinking. Review those fields before sharing a file.
+
+**Шаблоны** includes seven built-in structures and editable user copies. **Статистика** computes Unicode length, role and provenance distributions, tool links and optional raw ByT5 token counts. **Версии** compares immutable snapshots and backs up the current state before restoring. Deleting a dataset also deletes its version history. See the [M5 verification report](M5-verification.md).
 
 ## Validation
 
@@ -48,7 +55,7 @@ sudo apt-get install -y build-essential pkg-config libwebkit2gtk-4.1-dev \
 </details>
 
 > [!IMPORTANT]
-> **Upgrading from 0.1.0 or 0.2.0?** Close Studio and back up `studio.sqlite3` first. The first launch migrates the database to schema 3. Older versions cannot open the migrated file.
+> **Before launching 0.6.0**, close Studio and back up the application data directory. Studio migrates `studio.sqlite3` to schema 4. Versions 0.1 through 0.5 cannot open the migrated file.
 
 ```bash
 git clone https://github.com/XRedMzK/sft-dataset-studio.git
@@ -68,7 +75,7 @@ For subsequent launches use `npm run tauri dev`. Running Vite alone with `npm ru
 3. Select rows across pages. Choose **Действия** to preview changes or **Экспорт** to save the selection or the entire dataset. Clear the selection to see **Статистика** and **Дубликаты**.
 4. Duplicate detection checks complete ordered content. Review the JSON, choose which record to keep and confirm before deleting any copies.
 
-The [dataset guide](M3.md) documents exact matching, conflict policies, rollback and format limits. ShareGPT and Hugging Face adapters are outside this milestone.
+The [dataset guide](M3.md) documents exact matching, conflict policies, rollback and format limits. See [adapter compatibility](Adapters.md) for external formats.
 
 ## Your first example
 

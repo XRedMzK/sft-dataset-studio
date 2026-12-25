@@ -6,13 +6,14 @@
 
 <p align="center">
   <a href="https://github.com/XRedMzK/sft-dataset-studio/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/XRedMzK/sft-dataset-studio/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-  <a href="CHANGELOG.md"><img alt="Studio 0.5.0" src="https://img.shields.io/badge/Studio-0.5.0-167865?labelColor=203039"></a>
+  <a href="CHANGELOG.md"><img alt="Studio 0.6.0" src="https://img.shields.io/badge/Studio-0.6.0-167865?labelColor=203039"></a>
   <a href="docs/schema/studio-v1.schema.json"><img alt="JSON Schema v1" src="https://img.shields.io/badge/JSON%20Schema-v1-6554a1?labelColor=203039"></a>
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/License-MIT-167865?labelColor=203039"></a>
 </p>
 
 <p align="center">
   <a href="#быстрый-старт">Быстрый старт</a> &nbsp;·&nbsp;
+  <a href="docs/M5.md">Инструменты</a> &nbsp;·&nbsp;
   <a href="docs/M4.md">Проверка данных</a> &nbsp;·&nbsp;
   <a href="docs/M3.md">Корпуса и JSONL</a> &nbsp;·&nbsp;
   <a href="docs/M2.md">Редактор</a> &nbsp;·&nbsp;
@@ -20,11 +21,11 @@
   <a href="docs/English.md">English</a>
 </p>
 
-[![Проверка данных в тёмной теме, замечания и переходы к блокам](docs/screenshots/m4-report.png)](docs/M4.md)
+[![Статистика корпуса из 100 000 примеров в SFT Dataset Studio](docs/screenshots/m5-statistics.png)](docs/M5.md)
 
 Соберите диалог по блокам, откройте его в составе корпуса или перенесите выборку между проектами через Native Studio JSONL v1. Данные хранятся на вашем компьютере в SQLite. Для работы редактора не нужны аккаунт, API-ключ или подключение к модели.
 
-**0.5.0 · Validation Engine.** Проверьте один пример, выделение или весь корпус. Откройте замечание в редакторе, внесите правку и проверьте только изменения. Отчёт можно сохранить в JSON или CSV. [Испытания на 100 000 примеров](docs/M4-verification.md) включают отмену и повторную проверку.
+**0.6.0 · Advanced Features.** Откройте **Корпуса → Инструменты**. Здесь можно перенести диалоги между форматами, проверить возможные потери, сравнить версии и посчитать длину сообщений. [Руководство](docs/M5.md) · [Проверка на 100 000 примеров](docs/M5-verification.md)
 
 Интерфейс на русском языке. Studio хранит вызовы инструментов как данные. Выполнение инструментов, генерация и обучение в приложение не входят.
 
@@ -44,7 +45,7 @@ sudo apt-get install -y build-essential pkg-config libwebkit2gtk-4.1-dev \
 </details>
 
 > [!IMPORTANT]
-> **При обновлении с 0.1.0 или 0.2.0** закройте Studio и сохраните копию `studio.sqlite3`. Первый запуск обновит базу до схемы 3. Версии 0.1 и 0.2 не откроют обновлённый файл. При переходе с 0.3.0 и 0.4.0 схема основной базы остаётся прежней. [Подробнее о миграциях](docs/SQLite.md).
+> **Перед первым запуском 0.6.0** закройте Studio и сохраните копию каталога данных. Первый запуск переведёт `studio.sqlite3` на схему 4. Версии 0.1–0.5 не откроют обновлённый файл. [Подробнее о миграциях](docs/SQLite.md).
 
 ```bash
 git clone https://github.com/XRedMzK/sft-dataset-studio.git
@@ -55,7 +56,20 @@ npm run tauri dev
 
 Для повторного запуска достаточно `npm run tauri dev` в папке проекта. Команда `npm run dev` открывает только веб-интерфейс Vite без доступа к SQLite.
 
+## Конвертация и версии
+
+1. Откройте **Инструменты → Конвертация**. Выберите локальный файл, текущий корпус или выделение. Для загрузки внешнего файла в SQLite выберите **Новый корпус Studio**.
+2. Укажите [формат](docs/Adapters.md) и нажмите **Проверить совместимость**. Studio покажет первые записи, возможные потери и причину каждого ограничения. Поля можно сопоставить в **Форматы → Custom Mapping**.
+3. Для обратимого переноса используйте Native Studio v1. Для внешнего формата доступно [расширение Studio](docs/Conversion-profiles.md), которое включает полный оригинал, в том числе Thinking и метаданные. Проверьте содержимое перед передачей файла.
+4. Перед изменениями сделайте [снимок](docs/Versioning.md). В разделе **Шаблоны** выберите готовую структуру. Чтобы сохранить текущий пример как шаблон, откройте инструменты значком слоёв в редакторе.
+
+| Профили и анализ потерь | Сравнение версий |
+| :---: | :---: |
+| [![Пример заблокированного экспорта](docs/screenshots/m5-conversion.png)](docs/Conversion-profiles.md) | [![Два снимка одного корпуса](docs/screenshots/m5-versions.png)](docs/Versioning.md) |
+
 ## Проверка данных
+
+[![Проверка данных в тёмной теме, замечания и переходы к блокам](docs/screenshots/m4-report.png)](docs/M4.md)
 
 1. В редакторе или на странице корпуса нажмите **Проверка**. Выберите область и [профиль](docs/Validation-profiles.md). Нажмите **Проверить**.
 2. Отфильтруйте замечания по уровню и категории или найдите [код](docs/Validation-codes.md). Нажмите **Открыть** для перехода к указанному блоку. Все правки вносятся вручную.
@@ -117,8 +131,9 @@ Studio записывает изменения после паузы в 650 мс
 | [M2 · Visual Editor](docs/M2.md) | Визуальный редактор 0.3.0 | [116 тестов и проверка на 4096 блоках](docs/M2-verification.md) |
 | [M3 · Dataset Manager](docs/M3.md) | Работа с корпусами и обмен Native Studio JSONL v1, 0.4.0 | [Проверки, нагрузка и память](docs/M3-verification.md) |
 | [M4 · Validation Engine](docs/M4.md) | Проверки качества, сводка и отчёты, 0.5.0 | [Тесты, сборка и ограничения](docs/M4-verification.md) |
+| [M5 · Advanced Features](docs/M5.md) | Форматы, конвертация, статистика, шаблоны, версии и метаданные, 0.6.0 | [Тесты, скорость и память](docs/M5-verification.md) |
 
-[M4 готов к проверке](docs/M4-verification.md). [Критерии M0–M5](docs/ROADMAP.md) · [GitHub Milestones](https://github.com/XRedMzK/sft-dataset-studio/milestones) · [История версий](CHANGELOG.md)
+[M5 готов к проверке](docs/M5-verification.md). [Критерии M0–M5](docs/ROADMAP.md) · [GitHub Milestones](https://github.com/XRedMzK/sft-dataset-studio/milestones) · [История версий](CHANGELOG.md)
 
 <details>
 <summary><strong>Проверить Data Core без графической среды</strong></summary>

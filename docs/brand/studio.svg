@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="226" viewBox="0 0 1200 226" role="img" aria-labelledby="title description">
+  <title id="title">SFT Dataset Studio</title>
+  <desc id="description">A stack of mint layers and a diagram of thinking, tool call and result blocks. Rust, Tauri 2, React and SQLite.</desc>
+  <defs>
+    <linearGradient id="panel" x1="0" x2="1" y1="0" y2="0.35">
+      <stop stop-color="#111e24"/>
+      <stop offset=".52" stop-color="#11191f"/>
+      <stop offset="1" stop-color="#10342f"/>
+    </linearGradient>
+    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="10" cy="10" r="1.1" fill="#91d9cb" opacity=".25"/>
+    </pattern>
+    <linearGradient id="fade">
+      <stop offset=".42" stop-color="white" stop-opacity="0"/>
+      <stop offset=".78" stop-color="white"/>
+    </linearGradient>
+    <mask id="mesh">
+      <rect width="1200" height="226" fill="url(#fade)"/>
+    </mask>
+  </defs>
+
+  <rect width="1200" height="226" rx="22" fill="url(#panel)"/>
+  <rect width="1200" height="226" rx="22" fill="url(#grid)" mask="url(#mesh)"/>
+
+  <!-- Studio mark, using the same layers as app-icon.svg. -->
+  <g transform="translate(48 60) scale(.83)">
+    <rect x="2" y="2" width="124" height="124" rx="33" fill="#103E36" stroke="#286454" stroke-width="1.5"/>
+    <path fill="#26AA82" d="M22 80Q17 83 22 86L59 105Q64 108 69 105L106 86Q111 83 106 80L64 58Z"/>
+    <path fill="#65E0B8" stroke="#103E36" stroke-width="5" d="M20 60Q13 64 20 68L58 88Q64 91 70 88L108 68Q115 64 108 60L64 37Z"/>
+    <path fill="#C0FFE2" stroke="#103E36" stroke-width="5" d="M20 40Q13 44 20 48L58 68Q64 71 70 68L108 48Q115 44 108 40L70 20Q64 17 58 20Z"/>
+  </g>
+  <text x="181" y="115" font-family="Inter, Arial, sans-serif" font-size="54" letter-spacing="-2" font-weight="700" fill="#f3faf9">SFT Dataset Studio</text>
+  <text x="184" y="151" font-family="Consolas, 'Liberation Mono', monospace" font-size="17" letter-spacing="2" fill="#94d5c6">RUST  ·  TAURI 2  ·  REACT  ·  SQLITE</text>
+
+  <g fill="none" stroke="#68b7a7" stroke-width="2">
+    <path d="M723 51h79m-39 0v46q0 16 16 16h83m-39 0v46q0 16 16 16h83m199 0h46"/>
+    <circle cx="723" cy="51" r="4" fill="#142426"/>
+    <circle cx="763" cy="51" r="4" fill="#6bdcbc"/>
+    <circle cx="823" cy="113" r="4" fill="#6bdcbc"/>
+    <circle cx="1167" cy="175" r="4" fill="#142426"/>
+  </g>
+  <g font-family="Consolas, 'Liberation Mono', monospace" font-size="20" font-weight="bold">
+    <g transform="translate(802 28)">
+      <rect width="199" height="46" rx="11" fill="#28223f" stroke="#705ca0"/>
+      <path d="M18 23l8-8 8 8-8 8z" stroke="#c7acff" stroke-width="2" fill="none"/>
+      <text x="50" y="30" fill="#e1d3ff">Thinking</text>
+    </g>
+    <g transform="translate(862 90)">
+      <rect width="199" height="46" rx="11" fill="#342b17" stroke="#967127"/>
+      <path d="M22 16l-6 7 6 7m8-14 6 7-6 7" fill="none" stroke="#ffd160" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="50" y="30" fill="#ffe1a0">Tool Call</text>
+    </g>
+    <g transform="translate(922 152)">
+      <rect width="199" height="46" rx="11" fill="#103733" stroke="#388c7d"/>
+      <path d="M18 23l6 6 11-12" fill="none" stroke="#66e5c4" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <text x="50" y="30" fill="#a2f6de">Tool Result</text>
+    </g>
+  </g>
+</svg>

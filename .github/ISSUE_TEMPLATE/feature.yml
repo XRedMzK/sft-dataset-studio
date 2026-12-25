@@ -1,0 +1,28 @@
+name: Предложение / Feature request
+description: Расскажите, какую задачу хотите решить в Studio. You can also write in English.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Сверьтесь с [планом разработки](https://github.com/XRedMzK/sft-dataset-studio/blob/main/docs/ROADMAP.md). Для примеров используйте вымышленные данные.
+        Check the [milestones](https://github.com/XRedMzK/sft-dataset-studio/milestones) and use only fictional examples.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Задача / Use case
+      description: Какой шаг сейчас затруднён? Which step is difficult today?
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Предлагаемое изменение / Suggested change
+      description: Как должен выглядеть результат и как его проверить? What would change and how could we verify it?
+    validations:
+      required: true
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: Совместимость / Compatibility
+      description: Если меняется формат, какие поля важно сохранить? For a format change, which fields should survive a round trip?

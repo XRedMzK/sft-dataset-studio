@@ -1,0 +1,98 @@
+![SFT Dataset Studio · Rust · Tauri 2 · React · SQLite](brand/studio.svg)
+
+<p align="center">
+  <strong>A local desktop editor for multi-turn supervised fine-tuning datasets.</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/XRedMzK/sft-dataset-studio/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/XRedMzK/sft-dataset-studio/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="../CHANGELOG.md"><img alt="Studio 0.3.0" src="https://img.shields.io/badge/Studio-0.3.0-167865?labelColor=203039"></a>
+  <a href="schema/studio-v1.schema.json"><img alt="JSON Schema v1" src="https://img.shields.io/badge/JSON%20Schema-v1-6554a1?labelColor=203039"></a>
+  <a href="../LICENSE"><img alt="MIT" src="https://img.shields.io/badge/License-MIT-167865?labelColor=203039"></a>
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
+  <a href="M2.md">Editor guide (RU)</a> &nbsp;·&nbsp;
+  <a href="ROADMAP.md">Roadmap (RU)</a> &nbsp;·&nbsp;
+  <a href="../README.md">Русский</a>
+</p>
+
+[![The three-pane editor showing a tool call, its JSON arguments, linked result and properties.](screenshots/m2-tool-call.png)](screenshots/m2-tool-call.png)
+
+**SFT Dataset Studio 0.3.0** lets you assemble a conversation, review individual blocks and copy the full example as JSON. Everything stays in a local SQLite database. The editor works offline and needs no account or model API key.
+
+The current desktop UI is in Russian. You can run the editor from source on Linux. Tool calls and results are inert records. Studio does not run tools, generate text or train models. JSONL import and export are planned for [M3](https://github.com/XRedMzK/sft-dataset-studio/milestone/4).
+
+## Quick start
+
+Install Git, [stable Rust](https://rustup.rs/), [Node.js 24 with npm](https://nodejs.org/) and the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/). The project includes the Tauri CLI as a development dependency and builds SQLite with the app.
+
+<details>
+<summary><strong>Ubuntu 24.04 and 26.04 system packages</strong></summary>
+
+```bash
+sudo apt-get update
+sudo apt-get install -y build-essential pkg-config libwebkit2gtk-4.1-dev \
+  libgtk-3-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev
+```
+
+</details>
+
+> [!IMPORTANT]
+> **Upgrading from 0.1.0 or 0.2.0?** Close Studio and back up `studio.sqlite3` first. The first launch migrates the database to schema 3. Older versions cannot open the migrated file.
+
+```bash
+git clone https://github.com/XRedMzK/sft-dataset-studio.git
+cd sft-dataset-studio
+npm ci
+npm run tauri dev
+```
+
+For subsequent launches use `npm run tauri dev`. Running Vite alone with `npm run dev` leaves the desktop bridge and database unavailable.
+
+## Your first example
+
+1. Studio creates a local dataset and opens a blank example on first launch. Choose **User** and enter a message.
+2. Press <kbd>Ctrl</kbd> + <kbd>B</kbd> to add an **Assistant** block. Use the handles on the left to move blocks or entire turns.
+3. Press <kbd>Ctrl</kbd> + <kbd>J</kbd> to inspect the full example. **Копировать JSON** copies the internal JSON v1 record.
+4. Wait for **Сохранено** (saved), or press <kbd>Ctrl</kbd> + <kbd>S</kbd> to save immediately. Create another example with <kbd>Ctrl</kbd> + <kbd>N</kbd>.
+
+| Thinking provenance | Full example preview |
+| :---: | :---: |
+| [![Generation metadata for a synthetic block](screenshots/m2-thinking.png)](screenshots/m2-thinking.png) | [![Read-only JSON preview](screenshots/m2-preview.png)](screenshots/m2-preview.png) |
+
+### Editing and storage
+
+- **Conversations.** Keep history, context, summaries and the current conversation separate. Edit metadata at the example, turn or block level.
+- **Thinking.** Use multiple blocks per turn. Record whether each came from the original response, a manual edit or a separate synthetic explanation. Inspect the generator, parameters and review status for synthetic blocks.
+- **Tools.** Format JSON arguments and jump between calls and results by `call_id`, including results received out of order.
+- **Extensions.** Edit the JSON data of an unrecognized block while retaining its type, version and extra fields. The editor preserves numeric precision.
+- **Recovery.** Studio saves after 650 ms of inactivity. If another window has written a newer revision, you can save a separate copy or reload from disk. Undo and redo cover up to 100 operations in the current editing session.
+
+On Linux, the default database is `~/.local/share/studio.sftdataset.app/studio.sqlite3`. If set, `XDG_DATA_HOME` replaces `~/.local/share`. The app reopens the last selected example at startup.
+
+## Development
+
+The [Rust core](../src-tauri/src/core/) models **Dataset → Example → Turn → Block**. Each turn owns its role and scope, and every block has a kind, version and data. The [internal JSON schema](schema/studio-v1.schema.json) is independent of model providers and export formats. See the [example record](schema/example-extended.json) and [React editor](../src/features/editor/).
+
+Run the core tests without Tauri, Node.js or a desktop environment. The SQLite configuration also needs a C compiler.
+
+```bash
+cargo test --manifest-path src-tauri/Cargo.toml --locked --no-default-features
+cargo test --manifest-path src-tauri/Cargo.toml --locked --no-default-features --features sqlite
+```
+
+With desktop prerequisites and npm dependencies installed, run the full tests and build a release executable.
+
+```bash
+npm test
+cargo test --manifest-path src-tauri/Cargo.toml --locked
+npm run tauri build -- --no-bundle -- --locked
+```
+
+On Linux the binary is `src-tauri/target/release/sft-dataset-studio`. The [M2 report](M2-verification.md) covers 115 tests and two layouts with 4,096 blocks each. The editor is under review. [GitHub milestones](https://github.com/XRedMzK/sft-dataset-studio/milestones) track dataset management, validation and additional formats.
+
+[Report a bug](https://github.com/XRedMzK/sft-dataset-studio/issues/new?template=bug.yml) · [Request a feature](https://github.com/XRedMzK/sft-dataset-studio/issues/new?template=feature.yml) · [Contributing (RU)](../CONTRIBUTING.md) · [MIT license](../LICENSE)
+
+Use fictional examples in public reports. Remove private data, credentials and real datasets from screenshots and logs.

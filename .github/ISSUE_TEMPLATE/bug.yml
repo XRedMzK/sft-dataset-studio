@@ -1,0 +1,45 @@
+name: Ошибка / Bug report
+description: Опишите, как воспроизвести проблему. You can also write in English.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Это публичная страница.** Используйте вымышленный пример. Удалите из снимков и журналов личные данные, ключи и рабочие пути. Не прикладывайте базу SQLite.
+        **This report is public.** Use a fictional example. Omit private paths, credentials, personal data and database files.
+  - type: input
+    id: version
+    attributes:
+      label: Версия Studio и ОС / Studio version and OS
+      placeholder: "0.3.0 · Ubuntu 24.04 · x86_64"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Как воспроизвести / Steps to reproduce
+      description: Укажите действия с момента открытия программы. Include the steps from launching Studio.
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Что должно было произойти / Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Что произошло / Actual behavior
+      description: Если есть сообщение об ошибке, приведите его без личных данных. Include a redacted error message if available.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Дополнительные сведения / Additional context
+      description: Для ошибок хранения укажите версию схемы SQLite из диагностики. For storage issues, include the SQLite schema version from Diagnostics.

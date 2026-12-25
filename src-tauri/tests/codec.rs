@@ -9,6 +9,20 @@ fn value(raw: &str) -> Value {
 }
 
 #[test]
+fn scope_parsing_preserves_the_v1_values_and_error_path() {
+    for (name, scope) in [("history", Scope::History), ("main", Scope::Main)] {
+        assert_eq!(name.parse::<Scope>(), Ok(scope));
+        assert_eq!(Scope::try_from(name), Ok(scope));
+        assert_eq!(scope.as_str(), name);
+    }
+    for name in ["", "Main", "history ", "other"] {
+        let error = name.parse::<Scope>().unwrap_err();
+        assert!(matches!(&error, CoreError::Invalid { path, .. } if path == "/scope"));
+        assert_eq!(Scope::try_from(name), Err(error));
+    }
+}
+
+#[test]
 fn approved_v1_fixtures_preserve_absent_fields_and_numbers() {
     let d = Dataset::from_json(DATASET).unwrap();
     let e = Example::from_json(EXAMPLE).unwrap();

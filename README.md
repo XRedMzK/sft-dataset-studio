@@ -87,7 +87,7 @@ Studio записывает изменения после паузы в 650 мс
 | --- | --- | --- |
 | [M0 · Project Foundation](docs/M0.md) | Оболочка приложения и диагностика хранилища | [Окружение и сборка](docs/M0-verification.md) |
 | [M1 · Data Core](docs/M1.md) | Модель, SQLite, миграции и [пример записи](docs/schema/example-extended.json) | [Проверки ядра](docs/M1-verification.md) |
-| [M2 · Visual Editor](docs/M2.md) | Визуальный редактор 0.3.0 на проверке | [115 тестов и проверка на 4096 блоках](docs/M2-verification.md) |
+| [M2 · Visual Editor](docs/M2.md) | Визуальный редактор 0.3.0 на проверке | [116 тестов и проверка на 4096 блоках](docs/M2-verification.md) |
 
 Следующие этапы посвящены управлению корпусами, проверке данных и поддержке дополнительных форматов. [Критерии M0–M5](docs/ROADMAP.md) · [GitHub Milestones](https://github.com/XRedMzK/sft-dataset-studio/milestones) · [История версий](CHANGELOG.md)
 

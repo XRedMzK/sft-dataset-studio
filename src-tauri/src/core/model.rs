@@ -157,14 +157,23 @@ impl Scope {
     }
 }
 
-impl TryFrom<&str> for Scope {
-    type Error = CoreError;
-    fn try_from(value: &str) -> Result<Self> {
+impl std::str::FromStr for Scope {
+    type Err = CoreError;
+
+    fn from_str(value: &str) -> Result<Self> {
         match value {
             "history" => Ok(Self::History),
             "main" => Ok(Self::Main),
             _ => Err(CoreError::invalid("/scope", "expected history or main")),
         }
+    }
+}
+
+impl TryFrom<&str> for Scope {
+    type Error = CoreError;
+
+    fn try_from(value: &str) -> Result<Self> {
+        value.parse()
     }
 }
 

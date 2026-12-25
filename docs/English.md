@@ -91,7 +91,7 @@ cargo test --manifest-path src-tauri/Cargo.toml --locked
 npm run tauri build -- --no-bundle -- --locked
 ```
 
-On Linux the binary is `src-tauri/target/release/sft-dataset-studio`. The [M2 report](M2-verification.md) covers 115 tests and two layouts with 4,096 blocks each. The editor is under review. [GitHub milestones](https://github.com/XRedMzK/sft-dataset-studio/milestones) track dataset management, validation and additional formats.
+On Linux the binary is `src-tauri/target/release/sft-dataset-studio`. The [M2 report](M2-verification.md) covers 116 tests and two layouts with 4,096 blocks each. The editor is under review. [GitHub milestones](https://github.com/XRedMzK/sft-dataset-studio/milestones) track dataset management, validation and additional formats.
 
 [Report a bug](https://github.com/XRedMzK/sft-dataset-studio/issues/new?template=bug.yml) · [Request a feature](https://github.com/XRedMzK/sft-dataset-studio/issues/new?template=feature.yml) · [Contributing (RU)](../CONTRIBUTING.md) · [MIT license](../LICENSE)
 

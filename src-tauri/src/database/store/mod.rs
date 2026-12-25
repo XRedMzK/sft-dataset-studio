@@ -1,8 +1,19 @@
 mod datasets;
+mod duplicates;
 mod editor;
 mod examples;
-pub use editor::{Entry, Snapshot, Stamp};
+mod exchange;
+mod job;
+mod operations;
+mod pages;
 mod turns;
+
+pub use duplicates::{Group, Member};
+pub use editor::{Entry, Snapshot, Stamp};
+pub use exchange::{Analysis, Imported, Issue, Policy};
+pub use job::{Job, Progress};
+pub use operations::Change;
+pub use pages::{Card, Catalog, Details, Filter, Page, Sort, Stats, SummaryRow};
 
 use rusqlite::{Connection, Row, TransactionBehavior};
 use serde::{Serialize, de::DeserializeOwned};
@@ -14,6 +25,14 @@ use crate::core::{CoreError, Json, Timestamp};
 
 #[derive(Debug, Error)]
 pub enum StoreError {
+    #[error("operation cancelled")]
+    Cancelled,
+    #[error("{0}")]
+    Invalid(&'static str),
+    #[error("line {0}: {1}")]
+    Line(u64, String),
+    #[error(transparent)]
+    Io(#[from] std::io::Error),
     #[error("the example has changed since it was opened")]
     Conflict,
     #[error("opening studio database: {0:?}")]
@@ -53,6 +72,7 @@ impl SqliteStore {
     /// The same directory and migrations used by the desktop storage check.
     pub fn open(directory: &Path) -> Result<Self> {
         let (db, _) = open_database(directory).map_err(StoreError::Open)?;
+        pages::configure(&db)?;
         Ok(Self { db })
     }
 

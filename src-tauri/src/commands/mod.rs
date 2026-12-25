@@ -1,4 +1,5 @@
 pub(crate) mod editor;
+pub(crate) mod manager;
 
 use std::path::Path;
 

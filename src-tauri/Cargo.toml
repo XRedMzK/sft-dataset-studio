@@ -1,6 +1,6 @@
 [package]
 name = "sft-dataset-studio"
-version = "0.3.0"
+version = "0.4.0"
 description = "Local desktop workspace for editing SFT datasets"
 edition = "2024"
 license = "MIT"
@@ -17,14 +17,17 @@ required-features = ["desktop"]
 
 [features]
 default = ["desktop"]
-desktop = ["dep:tauri", "dep:tauri-build", "sqlite"]
-sqlite = ["dep:rusqlite"]
+desktop = ["dep:tauri", "dep:tauri-build", "dep:tauri-plugin-dialog", "sqlite"]
+sqlite = ["dep:rusqlite", "dep:tempfile", "dep:sha2"]
 
 [build-dependencies]
 tauri-build = { version = "2", optional = true , features = [] }
 
 [dependencies]
-rusqlite = { version = "0.44", features = ["bundled"], optional = true }
+sha2 = { version = "0.10", optional = true }
+tempfile = { version = "3", optional = true }
+tauri-plugin-dialog = { version = "2", optional = true }
+rusqlite = { version = "0.44", features = ["bundled", "hooks", "functions"], optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value", "arbitrary_precision"] }
 tauri = { version = "2", optional = true , features = [] }

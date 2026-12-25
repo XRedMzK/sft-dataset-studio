@@ -16,14 +16,15 @@ export interface Stamp {
 }
 
 export interface Backend {
-  list(): Promise<Entry[]>;
+  /** null means the library contains only empty datasets. */
+  list(include?: [string, string]): Promise<Entry[] | null>;
   open(entry: Entry): Promise<Snapshot>;
   create(datasetId?: string, copy?: string): Promise<Snapshot>;
   save(json: string, revision: string): Promise<Stamp>;
 }
 
 export const sqlite: Backend = {
-  list: () => invoke("editor_catalog"),
+  list: (include) => invoke("editor_catalog", { include: include ?? null }),
   open: ({ datasetId, id }) => invoke("editor_open", { datasetId, id }),
   create: (datasetId, copy) =>
     invoke("editor_create", { datasetId: datasetId ?? null, copy: copy ?? null }),

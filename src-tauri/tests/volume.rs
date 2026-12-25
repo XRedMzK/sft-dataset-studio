@@ -1,0 +1,176 @@
+#![cfg(feature = "sqlite")]
+use sft_dataset_studio::database::{Filter, Job, Policy, SqliteStore, StoreError};
+use std::{
+    fs::{self, File},
+    io::{BufRead, BufReader, BufWriter, Write},
+    sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    },
+    time::Instant,
+};
+
+fn memory(stage: &str, start: Instant) {
+    let status = fs::read_to_string("/proc/self/status").unwrap_or_default();
+    let mem = status
+        .lines()
+        .filter(|s| s.starts_with("VmRSS:") || s.starts_with("VmHWM:"))
+        .collect::<Vec<_>>();
+    println!("{stage}: {:.3}s {mem:?}", start.elapsed().as_secs_f64());
+}
+
+fn volume(n: i64) {
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("input.jsonl");
+    let output = dir.path().join("output.jsonl");
+    let again = dir.path().join("again.jsonl");
+    let mut db = SqliteStore::open(dir.path()).unwrap();
+    let mut out = BufWriter::new(File::create(&input).unwrap());
+    writeln!(out,r#"{{"record":"dataset","schema_version":1,"id":"d","name":"[load]","example_count":{n},"tags":["test"],"ext":1.23000000000000000003}}"#).unwrap();
+    for i in 0..n {
+        writeln!(out,r#"{{"record":"example","schema_version":1,"id":"e{i}","dataset_id":"d","turns":[{{"id":"t","role":"user","scope":"main","blocks":[{{"id":"u","kind":"text","version":1,"data":{{"text":"[тест {i} 🧩]"}}}}]}},{{"id":"s","role":"assistant","scope":"main","blocks":[{{"id":"a","kind":"text","version":1,"data":{{"text":"[fixture]","v":9007199254740993}}}}]}}],"meta":{{"index":{i}}},"tags":["volume"]}}"#).unwrap()
+    }
+    out.flush().unwrap();
+    drop(out);
+    println!("records={n} input={}", input.metadata().unwrap().len());
+    let start = Instant::now();
+    let job = Job::default();
+    let a = db.analyze(&input, &job).unwrap();
+    assert_eq!((a.records, a.duplicates, a.errors), (n, 0, 0));
+    memory("analysis", start);
+    let cancel = Job::default();
+    let count = Arc::new(AtomicUsize::new(0));
+    let signal = count.clone();
+    let interrupted = cancel.clone().with_report(move |p| {
+        if p.done > 0 && p.done < p.total {
+            signal.fetch_add(1, Ordering::Relaxed);
+            if p.done >= p.total / 3 {
+                cancel.cancel()
+            }
+        }
+    });
+    let start = Instant::now();
+    assert!(matches!(
+        db.interruptible(&interrupted, |db| db.import_jsonl(
+            &input,
+            Some(a.digest),
+            None,
+            Policy::Skip,
+            &interrupted
+        )),
+        Err(StoreError::Cancelled)
+    ));
+    assert!(count.load(Ordering::Relaxed) > 1);
+    assert!(db.dataset_ids(0, 1).unwrap().is_empty());
+    memory("cancel + rollback", start);
+    let start = Instant::now();
+    assert_eq!(
+        db.import_jsonl(&input, Some(a.digest), None, Policy::Skip, &job)
+            .unwrap()
+            .inserted,
+        n
+    );
+    memory("import", start);
+    let start = Instant::now();
+    let page = db
+        .page("d", &Filter::default(), (n - 50) as u32, 50)
+        .unwrap();
+    assert_eq!(page.total, n);
+    assert_eq!(page.items.len(), 50);
+    assert_eq!(page.items[49].id, format!("e{}", n - 1));
+    assert!(db.recent(Some(("d", "e0"))).unwrap().len() <= 51);
+    memory("last page + recent", start);
+    let start = Instant::now();
+    let stats = db.statistics("d").unwrap();
+    assert_eq!(
+        (
+            stats.examples,
+            stats.turns,
+            stats.blocks,
+            stats.tagged,
+            stats.metadata
+        ),
+        (n, n * 2, n * 2, n, n)
+    );
+    memory("statistics", start);
+    let start = Instant::now();
+    assert_eq!(db.export_jsonl("d", false, &output, &job).unwrap(), n);
+    println!(
+        "output={} db={}",
+        output.metadata().unwrap().len(),
+        dir.path().join("studio.sqlite3").metadata().unwrap().len()
+    );
+    memory("export", start);
+    let start = Instant::now();
+    let copy = tempfile::tempdir().unwrap();
+    let mut second = SqliteStore::open(copy.path()).unwrap();
+    assert_eq!(
+        second
+            .import_jsonl(&output, None, None, Policy::Skip, &job)
+            .unwrap()
+            .inserted,
+        n
+    );
+    assert_eq!(second.export_jsonl("d", false, &again, &job).unwrap(), n);
+    let mut left = BufReader::new(File::open(&output).unwrap());
+    let mut right = BufReader::new(File::open(&again).unwrap());
+    let (mut a, mut b) = (Vec::new(), Vec::new());
+    for _ in 0..=n {
+        a.clear();
+        b.clear();
+        assert!(left.read_until(b'\n', &mut a).unwrap() > 0);
+        right.read_until(b'\n', &mut b).unwrap();
+        assert_eq!(a, b);
+    }
+    assert!(left.fill_buf().unwrap().is_empty());
+    assert!(right.fill_buf().unwrap().is_empty());
+    memory("reimport + reexport + comparison", start);
+    drop(second);
+    let start = Instant::now();
+    let filter = Filter {
+        search: format!("тест {} 🧩", n - 1),
+        ..Default::default()
+    };
+    let hits = db.page("d", &filter, 0, 50).unwrap();
+    assert_eq!(hits.total, 1);
+    assert_eq!(hits.items[0].id, format!("e{}", n - 1));
+    memory("filtered search", start);
+    let start = Instant::now();
+    assert_eq!(
+        db.select("d", None, Some(&Filter::default()), true)
+            .unwrap(),
+        n
+    );
+    assert_eq!(db.page("d", &Filter::default(), 0, 50).unwrap().selected, n);
+    assert_eq!(db.select("d", None, None, false).unwrap(), 0);
+    memory("select all + clear", start);
+    let start = Instant::now();
+    assert_eq!(db.find_duplicates("d", None, &job).unwrap(), 0);
+    db.clear_scan().unwrap();
+    memory("deduplication", start);
+    #[cfg(target_os = "linux")]
+    if n == 100_000 {
+        let status = fs::read_to_string("/proc/self/status").unwrap();
+        let peak = status
+            .lines()
+            .find_map(|l| l.strip_prefix("VmHWM:"))
+            .unwrap()
+            .split_whitespace()
+            .next()
+            .unwrap()
+            .parse::<u64>()
+            .unwrap();
+        assert!(peak < 128 * 1024, "Peak resident memory {peak} KiB");
+    }
+}
+
+#[test]
+fn several_thousand_records() {
+    volume(4096)
+}
+
+#[test]
+#[ignore = "Run explicitly in release mode with --ignored --nocapture"]
+fn hundred_thousand_records() {
+    volume(100_000)
+}

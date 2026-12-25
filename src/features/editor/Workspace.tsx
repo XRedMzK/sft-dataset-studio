@@ -1,7 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { errorMessage, sqlite, type Backend, type Entry, type Snapshot } from "../../lib/editor";
+import type { Location } from "../../lib/datasets";
 import { Session } from "./session";
 import { Editor } from "./Editor";
+
+const Datasets = lazy(() => import("../datasets/Datasets"));
 
 interface WorkspaceProps {
   dark: boolean;
@@ -16,13 +19,22 @@ interface OpenFile {
   list: Entry[];
   instance: number;
 }
-export type Request = Entry | "new" | "copy" | "reload";
+export type Request = Entry | { newIn: string } | "datasets" | "new" | "copy" | "reload";
 const LAST = "studio.last-example";
 function remember(entry: Entry) {
   try {
     localStorage.setItem(LAST, JSON.stringify([entry.datasetId, entry.id]));
   } catch {
     /* optional preference */
+  }
+}
+function lastId(): [string, string] | undefined {
+  try {
+    const key = JSON.parse(localStorage.getItem(LAST) ?? "null");
+    if (Array.isArray(key) && key.length === 2 && key.every((k) => typeof k === "string"))
+      return [key[0]!, key[1]!];
+  } catch {
+    /* Ignore an invalid preference. */
   }
 }
 function lastOf(list: Entry[]) {
@@ -35,6 +47,8 @@ function lastOf(list: Entry[]) {
 }
 
 export function Workspace({ backend = sqlite, ...props }: WorkspaceProps) {
+  const [manager, setManager] = useState(false);
+  const position = useRef<Location | null>(null);
   const [file, setFile] = useState<OpenFile>();
   const [failure, setFailure] = useState("");
   const [busy, setBusy] = useState(false);
@@ -48,17 +62,34 @@ export function Workspace({ backend = sqlite, ...props }: WorkspaceProps) {
     try {
       if (file && request !== "copy" && request !== "reload" && !(await file.session.flush()))
         return;
-      let list = await backend.list();
+      if (request === "datasets") {
+        setManager(true);
+        return;
+      }
+      const include: [string, string] | undefined =
+        request && typeof request === "object" && "id" in request
+          ? [request.datasetId, request.id]
+          : lastId();
+      const entries = await backend.list(include);
       if (cancelled()) return;
+      let list = entries ?? [];
+      if (!request && !manager && !list.length && (entries === null || include)) {
+        setManager(true);
+        return;
+      }
       const target =
         request === "reload" ? file?.entry : request === undefined ? lastOf(list) : request;
       let snapshot: Snapshot;
-      if (!target || target === "new" || target === "copy") {
+      if (!target || target === "new" || target === "copy" || "newIn" in target) {
         snapshot = await backend.create(
-          file?.entry.datasetId,
+          target && typeof target === "object"
+            ? target.newIn
+            : target
+              ? file?.entry.datasetId
+              : position.current?.dataset,
           target === "copy" ? file?.session.serialize() : undefined,
         );
-        list = await backend.list();
+        list = (await backend.list()) ?? [];
       } else snapshot = await backend.open(target);
       if (cancelled()) return;
       const session = new Session(snapshot, backend);
@@ -66,6 +97,7 @@ export function Workspace({ backend = sqlite, ...props }: WorkspaceProps) {
       const entry = list.find((e) => e.id === doc.id && e.datasetId === doc.dataset_id);
       if (!entry) throw "conflict";
       remember(entry);
+      setManager(false);
       setFile({ session, entry, list, instance: (file?.instance ?? 0) + 1 });
     } catch (error) {
       if (!cancelled())
@@ -90,6 +122,28 @@ export function Workspace({ backend = sqlite, ...props }: WorkspaceProps) {
     };
   }, [attempt, backend]);
   useEffect(() => () => file?.session.dispose(), [file]);
+  if (manager)
+    return (
+      <Suspense
+        fallback={
+          <div className="workspace-loading" role="status">
+            Открываем корпуса…
+          </div>
+        }
+      >
+        <Datasets
+          dark={props.dark}
+          onTheme={props.onTheme}
+          initial={position.current}
+          remember={(value) => {
+            position.current = value;
+          }}
+          busy={busy}
+          failure={failure}
+          open={(entry) => void load(entry)}
+        />
+      </Suspense>
+    );
   if (!file)
     return (
       <div className="workspace-loading" role="status">
@@ -101,6 +155,9 @@ export function Workspace({ backend = sqlite, ...props }: WorkspaceProps) {
             </button>
             <button className="border-btn" onClick={props.onDiagnostics}>
               Диагностика
+            </button>
+            <button className="border-btn" onClick={() => void load("datasets")}>
+              Корпуса
             </button>
           </>
         )}

@@ -4,12 +4,12 @@ use rusqlite::{Connection, params};
 use std::collections::HashMap;
 
 pub(super) fn insert(db: &Connection, example: &Example) -> Result<()> {
-    let mut turns = db.prepare(
+    let mut turns = db.prepare_cached(
         "INSERT INTO turns
         (dataset_id, example_id, id, position, scope, role, meta, extra)
         VALUES (?1,?2,?3,?4,?5,?6,?7,?8)",
     )?;
-    let mut blocks = db.prepare(
+    let mut blocks = db.prepare_cached(
         "INSERT INTO blocks
         (dataset_id, example_id, turn_id, id, position, kind, version, data, meta, extra)
         VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)",
@@ -46,8 +46,9 @@ pub(super) fn insert(db: &Connection, example: &Example) -> Result<()> {
 pub(super) fn load(db: &Connection, dataset_id: &str, id: &str) -> Result<Vec<Turn>> {
     let mut turns = Vec::new();
     let mut positions = HashMap::new();
-    let mut stmt =
-        db.prepare("SELECT * FROM turns WHERE dataset_id=?1 AND example_id=?2 ORDER BY position")?;
+    let mut stmt = db.prepare_cached(
+        "SELECT * FROM turns WHERE dataset_id=?1 AND example_id=?2 ORDER BY position",
+    )?;
     let mut rows = stmt.query([dataset_id, id])?;
     while let Some(row) = rows.next()? {
         if row.get::<_, i64>("position")? != turns.len() as i64 {
@@ -66,7 +67,7 @@ pub(super) fn load(db: &Connection, dataset_id: &str, id: &str) -> Result<Vec<Tu
     }
 
     // One indexed scan includes all blocks, independent of the number of turns.
-    let mut stmt = db.prepare(
+    let mut stmt = db.prepare_cached(
         "SELECT * FROM blocks WHERE dataset_id=?1 AND example_id=?2
         ORDER BY turn_id, position",
     )?;

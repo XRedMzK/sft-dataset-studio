@@ -8,6 +8,7 @@ import {
   Clock3,
   Database,
   FilePlus2,
+  Folders,
   FileText,
   LoaderCircle,
   Moon,
@@ -104,6 +105,10 @@ export function TopBar({
         </IconButton>
       </div>
       <div className="tabs">
+        <button aria-label="Корпуса" title="Корпуса" onClick={() => void load("datasets")}>
+          <Folders />
+          <span>Корпуса</span>
+        </button>
         <button aria-pressed={!preview} aria-label="Редактор" onClick={() => onPreview(false)}>
           <PanelsTopLeft />
           <span>Редактор</span>

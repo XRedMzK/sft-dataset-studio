@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Manager, State};
 
 #[derive(Default)]
-pub(crate) struct EditorStore(Arc<Mutex<Option<SqliteStore>>>);
+pub(crate) struct EditorStore(pub(super) Arc<Mutex<Option<SqliteStore>>>);
 
 fn code(error: StoreError) -> &'static str {
     match error {
@@ -40,8 +40,17 @@ async fn with_store<T: Send + 'static>(
 pub(crate) async fn editor_catalog(
     app: AppHandle,
     state: State<'_, EditorStore>,
-) -> Result<Vec<Entry>, &'static str> {
-    with_store(app, state, |db| db.editor_catalog()).await
+    include: Option<(String, String)>,
+) -> Result<Option<Vec<Entry>>, &'static str> {
+    with_store(app, state, move |db| {
+        let rows = db.recent(include.as_ref().map(|(d, e)| (d.as_str(), e.as_str())))?;
+        // Only a fresh database should receive the automatic first draft from M2.
+        if rows.is_empty() && !db.dataset_ids(0, 1)?.is_empty() {
+            return Ok(None);
+        }
+        Ok(Some(rows))
+    })
+    .await
 }
 
 #[tauri::command]

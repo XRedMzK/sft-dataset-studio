@@ -5,6 +5,8 @@ fn main() {}
 fn main() {
     let manifest = tauri_build::AppManifest::new().commands(&[
         "storage_status",
+        "manager_run",
+        "manager_cancel",
         "editor_catalog",
         "editor_open",
         "editor_create",

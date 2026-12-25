@@ -52,7 +52,12 @@ export function mount(backend: Backend) {
 export async function setup(json?: string) {
   const mem = memory(json);
   const save = vi.spyOn(mem.backend, "save");
-  const element = mount(mem.backend);
+  // Finish the initial async catalog/open and React's external-store
+  // subscription before dispatching synchronous DOM events.
+  let element!: ReturnType<typeof mount>;
+  await act(async () => {
+    element = mount(mem.backend);
+  });
   await screen.findByLabelText("Открыть пример");
   return { ...mem, save, element };
 }

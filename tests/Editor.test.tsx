@@ -11,7 +11,8 @@ import { button, click, code, input, mount, replace, saveNow, setup } from "./ui
 const fixture = readFileSync("docs/schema/example-extended.json", "utf8");
 it("creates a new example, flushes the old one and reopens the last selection on restart", async () => {
   const { element, backend, data } = await setup();
-  click("Добавить User");
+  await userEvent.setup().click(button("Добавить User"));
+  await screen.findByLabelText("Сообщение пользователя");
   input("Сообщение пользователя", "[первая строка]\n[вторая]");
   click("Новый пример");
   await screen.findByText("Пример 2", { selector: "b" });
@@ -28,7 +29,8 @@ it("creates a new example, flushes the old one and reopens the last selection on
 
 it.each(choices)("creates a %s block through the starter", async (type) => {
   const { data } = await setup();
-  click("Добавить " + types[type].label);
+  await userEvent.setup().click(button("Добавить " + types[type].label));
+  await screen.findByRole("heading", { name: types[type].label, level: 1 });
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(types[type].label);
   if (type === "tool_call") input("Имя инструмента", "stub");
   if (type === "tool_result") input("ID вызова", "stub");

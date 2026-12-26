@@ -312,7 +312,10 @@ fn build(
     job.check()
 }
 fn ratio(n: u64, d: u64) -> Option<f64> {
-    (d > 0).then(|| n as f64 / d as f64)
+    if d == 0 {
+        return None;
+    }
+    Some(n as f64 / d as f64)
 }
 fn excerpt(text: &str) -> String {
     let mut out: String = text.chars().take(220).collect();

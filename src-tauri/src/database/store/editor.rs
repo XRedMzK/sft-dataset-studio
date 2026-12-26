@@ -26,7 +26,7 @@ pub struct Stamp {
     pub revision: String,
 }
 
-fn revision(db: &Connection, parent: &str, id: &str) -> Result<String> {
+pub(super) fn revision(db: &Connection, parent: &str, id: &str) -> Result<String> {
     db.query_row(
         "SELECT revision FROM examples WHERE dataset_id=?1 AND id=?2",
         [parent, id],
@@ -39,12 +39,19 @@ fn revision(db: &Connection, parent: &str, id: &str) -> Result<String> {
 impl SqliteStore {
     /// The switcher needs references, never the contents of other examples.
     pub fn editor_catalog(&self) -> Result<Vec<Entry>> {
+        self.recent(None)
+    }
+
+    pub fn recent(&self, include: Option<(&str, &str)>) -> Result<Vec<Entry>> {
         let mut stmt = self.db.prepare(
             "SELECT e.dataset_id,d.name,e.id,e.sequence FROM examples e
-             JOIN datasets d ON d.id=e.dataset_id ORDER BY e.sequence DESC",
+             JOIN datasets d ON d.id=e.dataset_id
+             WHERE e.sequence IN (SELECT sequence FROM examples ORDER BY sequence DESC LIMIT 50)
+                OR (e.dataset_id=?1 AND e.id=?2)
+             ORDER BY e.sequence DESC",
         )?;
         Ok(stmt
-            .query_map([], |row| {
+            .query_map([include.map(|v| v.0), include.map(|v| v.1)], |row| {
                 Ok(Entry {
                     dataset_id: row.get(0)?,
                     dataset_name: row.get(1)?,

@@ -1,4 +1,6 @@
+mod advanced;
 pub(crate) mod editor;
+pub(crate) mod manager;
 
 use std::path::Path;
 
@@ -61,7 +63,7 @@ mod tests {
                 "tauriVersion": tauri::VERSION,
                 "fileName": "studio.sqlite3",
                 "sqliteVersion": rusqlite::version(),
-                "schemaVersion": 3
+                "schemaVersion": 6
             })
         );
     }

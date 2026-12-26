@@ -1,0 +1,291 @@
+.qi .adv-tabs {
+  gap: 3px;
+  margin-bottom: 20px;
+}
+.qi .adv-tabs button {
+  padding: 10px 12px 14px;
+}
+.qi .adv-tabs button:disabled {
+  opacity: 0.55;
+}
+.qi .qi-heading {
+  margin-bottom: 4px;
+}
+.qi .qi-heading p {
+  margin-top: 5px;
+}
+.qi .qi-kpis,
+.qi-facts,
+.qi-scores {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.qi .qi-stat {
+  display: grid;
+  justify-items: stretch;
+  justify-content: stretch;
+  gap: 7px;
+  padding: 17px 20px;
+  text-align: left;
+  color: var(--ink);
+  font-size: 13px;
+  border: 1px solid var(--edge);
+  background: var(--panel, var(--color-panel-solid));
+  border-radius: 14px;
+}
+.qi-stat > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  line-height: 1.35;
+  color: var(--dim);
+  font-weight: 550;
+}
+.qi-stat svg {
+  color: var(--accent);
+}
+.qi .qi-stat:hover {
+  border-color: var(--accent);
+}
+.qi-stat b {
+  font-size: 28px;
+  letter-spacing: -0.8px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.qi-facts > div {
+  display: grid;
+  gap: 4px;
+}
+.qi-facts strong {
+  font-size: 18px;
+}
+.qi .qi-pill,
+.qi .qi-flag {
+  font-size: 12px;
+  line-height: 1.3;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  border-radius: 8px;
+  padding: 5px 8px;
+  background: var(--sel);
+  color: var(--accent);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.qi .adv-tabs .qi-pill {
+  padding: 1px 5px;
+}
+.qi .qi-flag {
+  background: var(--amber-3);
+  color: var(--amber-11);
+}
+.qi .qi-bar {
+  display: grid;
+  grid-template-columns: minmax(90px, 1.3fr) minmax(42px, 1fr) 64px 65px;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  padding: 7px 0;
+  color: var(--ink);
+  font-size: 13px;
+  width: 100%;
+  line-height: 1.4;
+}
+.qi .qi-bar.short {
+  grid-template-columns: minmax(100px, 1.3fr) minmax(54px, 1fr) 64px;
+}
+.qi .qi-bar span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.qi .qi-bar i,
+.qi-bar i b {
+  height: 7px;
+  border-radius: 4px;
+  display: block;
+  background: var(--edge);
+}
+.qi-bar i b {
+  background: var(--accent);
+}
+.qi .qi-bar strong,
+.qi .qi-bar small {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.qi button.qi-bar:hover {
+  background: var(--tint);
+  color: var(--accent);
+}
+.qi-total {
+  border-top: 1px solid var(--edge);
+  margin-top: 5px;
+  font-weight: 650;
+}
+.qi-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.qi summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 550;
+}
+.qi-target summary {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.qi-target[open] summary svg {
+  transform: rotate(90deg);
+}
+.qi-target summary small {
+  margin-left: auto;
+}
+.qi input[type="number"] {
+  width: 105px;
+}
+.qi-target label {
+  margin: 8px 0;
+}
+.qi-target {
+  padding: 12px 0 0;
+  border-top: 1px solid var(--edge);
+}
+.qi .qi-custom {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 34px;
+  gap: 8px;
+  align-items: center;
+}
+.qi .qi-scroll {
+  overflow: auto;
+}
+.qi table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: right;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.qi th {
+  color: var(--dim);
+  font-weight: 550;
+  white-space: nowrap;
+}
+.qi td,
+.qi th {
+  padding: 10px;
+  border-bottom: 1px solid var(--edge);
+}
+.qi tr > :first-child {
+  text-align: left;
+}
+.qi-note,
+.qi pre,
+.qi-snippet,
+.qi-scores > div {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--tint);
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.qi-note {
+  background: var(--sel);
+  color: var(--ink);
+}
+.qi-item {
+  padding: 12px 0 0;
+  border-top: 1px solid var(--edge);
+  min-width: 0;
+}
+.qi .qi-item .qi-entry {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  text-align: left;
+  flex: 1;
+  font-size: 13px;
+  color: var(--ink);
+  padding: 4px;
+  line-height: 1.6;
+}
+.qi .qi-entry:hover strong,
+.qi .qi-entry[aria-expanded="true"] strong {
+  color: var(--accent);
+}
+.qi .qi-entry > span {
+  min-width: 0;
+}
+.qi .qi-cut {
+  display: block;
+  color: var(--dim);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.qi-snippet {
+  margin-top: 9px;
+  white-space: pre-wrap;
+}
+.qi-snippet p + p {
+  margin-top: 7px;
+}
+.qi-scores {
+  grid-template-columns: 1fr 1fr;
+}
+.qi pre {
+  max-height: 350px;
+  white-space: pre-wrap;
+  font: 12px/1.6 var(--mono);
+  overflow: auto;
+  margin: 0;
+}
+.qi .qi-confirm {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  line-height: 1.6;
+}
+.qi .qi-confirm input {
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+.qi .qi-scores p {
+  margin: 6px 0;
+}
+@media (max-width: 1050px) {
+  .qi .qi-kpis,
+  .qi-facts {
+    grid-template-columns: 1fr 1fr;
+  }
+  .qi .adv-split {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 750px) {
+  .qi .dm-inner {
+    width: calc(100% - 32px);
+  }
+  .qi .adv-box {
+    padding: 16px;
+  }
+  .qi .qi-scores {
+    grid-template-columns: 1fr;
+  }
+  .qi .qi-stat {
+    padding: 14px;
+  }
+  .qi .qi-bar {
+    gap: 7px;
+  }
+}

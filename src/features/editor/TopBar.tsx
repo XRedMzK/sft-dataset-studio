@@ -8,11 +8,15 @@ import {
   Clock3,
   Database,
   FilePlus2,
+  Folders,
   FileText,
   LoaderCircle,
   Moon,
   PanelsTopLeft,
   Sun,
+  ShieldCheck,
+  Layers,
+  Sparkles,
   X,
 } from "lucide-react";
 import logo from "../../../app-icon.svg";
@@ -104,6 +108,10 @@ export function TopBar({
         </IconButton>
       </div>
       <div className="tabs">
+        <button aria-label="Корпуса" title="Корпуса" onClick={() => void load("datasets")}>
+          <Folders />
+          <span>Корпуса</span>
+        </button>
         <button aria-pressed={!preview} aria-label="Редактор" onClick={() => onPreview(false)}>
           <PanelsTopLeft />
           <span>Редактор</span>
@@ -111,6 +119,28 @@ export function TopBar({
         <button aria-pressed={preview} aria-label="JSON Preview" onClick={() => onPreview(true)}>
           <Braces />
           JSON
+        </button>
+        <button
+          aria-label="Проверка"
+          title="Проверить пример или корпус"
+          onClick={() => void load("validation")}
+        >
+          <ShieldCheck />
+          <span>Проверка</span>
+        </button>
+        <button
+          aria-label="Инструменты корпуса"
+          title="Форматы, конвертация, статистика, шаблоны и версии"
+          onClick={() => void load("advanced")}
+        >
+          <Layers />
+        </button>
+        <button
+          aria-label="AI-генерация"
+          title="AI-генерация и проверка кандидатов"
+          onClick={() => void load("ai")}
+        >
+          <Sparkles />
         </button>
       </div>
       <div className="top-section end">

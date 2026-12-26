@@ -1,6 +1,6 @@
 [package]
 name = "sft-dataset-studio"
-version = "0.3.0"
+version = "0.8.0"
 description = "Local desktop workspace for editing SFT datasets"
 edition = "2024"
 license = "MIT"
@@ -17,20 +17,29 @@ required-features = ["desktop"]
 
 [features]
 default = ["desktop"]
-desktop = ["dep:tauri", "dep:tauri-build", "sqlite"]
-sqlite = ["dep:rusqlite"]
+desktop = ["dep:keyring", "dep:tauri", "dep:tauri-build", "dep:tauri-plugin-dialog", "sqlite"]
+sqlite = ["dep:reqwest", "dep:tokio", "dep:zeroize", "dep:csv", "dep:rusqlite", "dep:tempfile"]
 
 [build-dependencies]
 tauri-build = { version = "2", optional = true , features = [] }
 
 [dependencies]
-rusqlite = { version = "0.44", features = ["bundled"], optional = true }
+keyring = { version = "3.6", optional = true, features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust"] }
+reqwest = { version = "0.12", optional = true, default-features = false, features = ["json", "rustls-tls"] }
+tokio = { version = "1", optional = true, features = ["rt", "macros", "time", "sync"] }
+zeroize = { version = "1", optional = true }
+sha2 = "0.10"
+tempfile = { version = "3", optional = true }
+tauri-plugin-dialog = { version = "2", optional = true }
+rusqlite = { version = "0.44", features = ["bundled", "hooks", "functions"], optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value", "arbitrary_precision"] }
 tauri = { version = "2", optional = true , features = [] }
 thiserror = "2"
 time = { version = "0.3", features = ["formatting", "parsing"] }
 uuid = { version = "1", features = ["v4"] }
+jsonschema = { version = "0.67.0", default-features = false }
+csv = { version = "1.4.0", optional = true }
 
 [dev-dependencies]
 tempfile = "3"

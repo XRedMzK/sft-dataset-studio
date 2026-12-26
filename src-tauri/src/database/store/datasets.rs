@@ -24,7 +24,11 @@ impl SqliteStore {
     }
 
     pub fn get_dataset(&self, id: &str) -> Result<Dataset> {
-        let mut stmt = self.db.prepare("SELECT * FROM datasets WHERE id=?1")?;
+        Self::read_dataset(&self.db, id)
+    }
+
+    pub(super) fn read_dataset(db: &rusqlite::Connection, id: &str) -> Result<Dataset> {
+        let mut stmt = db.prepare_cached("SELECT * FROM datasets WHERE id=?1")?;
         let mut rows = stmt.query([id])?;
         let row = rows
             .next()?
@@ -70,6 +74,7 @@ impl SqliteStore {
 
     pub fn delete_dataset(&mut self, id: &str) -> Result<()> {
         self.write(|db| {
+            db.execute("DELETE FROM picked WHERE dataset=?1", [id])?;
             changed(
                 db.execute("DELETE FROM datasets WHERE id=?1", [id])?,
                 "dataset",

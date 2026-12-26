@@ -14,9 +14,12 @@
 //! # Ok::<(), sft_dataset_studio::core::CoreError>(())
 //! ```
 
+#[cfg(feature = "sqlite")]
+pub mod ai;
 pub mod core;
 pub mod dataset;
 pub mod formats;
+pub mod intelligence;
 pub mod templates;
 pub mod tokenizer;
 pub mod validator;

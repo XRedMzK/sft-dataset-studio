@@ -138,7 +138,7 @@ pub(super) fn check_selected(db: &Connection, dataset: &str) -> Result<i64> {
     Ok(n)
 }
 
-const FILTER: &str = " FROM examples e WHERE e.dataset_id=?1
+pub(super) const FILTER: &str = " FROM examples e WHERE e.dataset_id=?1
  AND (?2='' OR studio_contains(e.id,?2) OR EXISTS(
    SELECT 1 FROM blocks b WHERE b.dataset_id=e.dataset_id AND b.example_id=e.id
    AND (studio_contains(b.data,?2) OR EXISTS(

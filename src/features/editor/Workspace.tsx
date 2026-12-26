@@ -1,3 +1,4 @@
+import type { AiTarget } from "../../lib/ai";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { errorMessage, sqlite, type Backend, type Entry, type Snapshot } from "../../lib/editor";
 import type { ToolsTarget } from "../../lib/advanced";
@@ -6,6 +7,8 @@ import type { Inspection, Target } from "../../lib/validation";
 import { Session } from "./session";
 import { Editor } from "./Editor";
 
+const Intelligence = lazy(() => import("../intelligence/Intelligence"));
+const AI = lazy(() => import("../ai/AI"));
 const Advanced = lazy(() => import("../advanced/Advanced"));
 const Validation = lazy(() => import("../validation/Validation"));
 const Datasets = lazy(() => import("../datasets/Datasets"));
@@ -26,6 +29,9 @@ interface OpenFile {
 export type Request =
   | Entry
   | Inspection
+  | "ai"
+  | { quality: { dataset: string; name: string } }
+  | { ai: AiTarget }
   | "advanced"
   | { advanced: ToolsTarget }
   | { library: string }
@@ -63,6 +69,8 @@ function lastOf(list: Entry[]) {
 }
 
 export function Workspace({ backend = sqlite, ...props }: WorkspaceProps) {
+  const [quality, setQuality] = useState<{ dataset: string; name: string }>();
+  const [ai, setAi] = useState<AiTarget>();
   const [tools, setTools] = useState<ToolsTarget>();
   const [validation, setValidation] = useState<Target>();
   const [manager, setManager] = useState(false);
@@ -80,6 +88,39 @@ export function Workspace({ backend = sqlite, ...props }: WorkspaceProps) {
     try {
       if (file && request !== "copy" && request !== "reload" && !(await file.session.flush()))
         return;
+      if (request && typeof request === "object" && "quality" in request) {
+        setQuality(request.quality);
+        setManager(false);
+        return;
+      }
+      if (request === "ai" || (request && typeof request === "object" && "ai" in request)) {
+        setQuality(undefined);
+        if (request === "ai" && file) {
+          const turns = file.session.get().doc.turns;
+          const answer = [...turns]
+            .reverse()
+            .find(
+              (t) =>
+                t.scope === "main" &&
+                t.role === "assistant" &&
+                t.blocks.some((b) => b.kind === "text" && b.data.text?.trim()),
+            );
+          setAi({
+            dataset: file.entry.datasetId,
+            name: file.entry.datasetName,
+            id: file.entry.id,
+            synthetic: answer?.blocks
+              .filter((b) => b.kind === "thinking" && b.data.provenance?.origin === "synthetic")
+              .map((b) => ({ id: b.id, label: b.data.text?.slice(0, 80) || b.id })),
+          });
+        } else if (request !== "ai") setAi(request.ai);
+        setManager(false);
+        return;
+      }
+      if (!request && ai?.id && file) {
+        setAi(undefined);
+        return;
+      }
       if (
         request === "advanced" ||
         (request && typeof request === "object" && "advanced" in request)
@@ -129,6 +170,8 @@ export function Workspace({ backend = sqlite, ...props }: WorkspaceProps) {
         return;
       }
       if (request === "datasets") {
+        setQuality(undefined);
+        setAi(undefined);
         setTools(undefined);
         setValidation(undefined);
         setManager(true);
@@ -171,6 +214,8 @@ export function Workspace({ backend = sqlite, ...props }: WorkspaceProps) {
       }
       setValidation(undefined);
       setTools(undefined);
+      setQuality(undefined);
+      setAi(undefined);
       remember(entry);
       setManager(false);
       setFile({ session, entry, list, instance: (file?.instance ?? 0) + 1 });
@@ -199,6 +244,44 @@ export function Workspace({ backend = sqlite, ...props }: WorkspaceProps) {
     };
   }, [attempt, backend]);
   useEffect(() => () => file?.session.dispose(), [file]);
+  if (quality)
+    return (
+      <Suspense
+        fallback={
+          <div className="workspace-loading" role="status">
+            Открываем анализ…
+          </div>
+        }
+      >
+        <Intelligence
+          target={quality}
+          dark={props.dark}
+          onTheme={props.onTheme}
+          busy={busy}
+          failure={failure}
+          open={(action) => void load(action)}
+        />
+      </Suspense>
+    );
+  if (ai)
+    return (
+      <Suspense
+        fallback={
+          <div className="workspace-loading" role="status">
+            Открываем AI…
+          </div>
+        }
+      >
+        <AI
+          target={ai}
+          dark={props.dark}
+          onTheme={props.onTheme}
+          busy={busy}
+          failure={failure}
+          open={(action) => void load(action)}
+        />
+      </Suspense>
+    );
   if (tools)
     return (
       <Suspense

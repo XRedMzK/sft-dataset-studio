@@ -8,6 +8,8 @@ const MIGRATIONS: &[&str] = &[
     include_str!("002_data_core.sql"),
     include_str!("003_editor_revision.sql"),
     include_str!("004_advanced.sql"),
+    include_str!("005_generation.sql"),
+    include_str!("006_intelligence.sql"),
 ];
 
 pub(super) fn prepare(db: &mut Connection) -> Result<u32, StorageError> {
@@ -92,6 +94,37 @@ fn migrate(db: &mut Connection, steps: &[&str]) -> Result<u32, StorageError> {
             return Err(StorageError::InvalidDatabase);
         }
     }
+    if target >= 5 {
+        for sql in [
+            "SELECT id,config,slot,credential FROM ai_providers LIMIT 0",
+            "SELECT id,version,template FROM ai_prompts LIMIT 0",
+            "SELECT id,dataset,started,finished,status,config,total,examples,attempts FROM ai_runs LIMIT 0",
+            "SELECT id,run,example,revision,state,error,attempts,duration_ms,generated_at,input,result,edited,edit_version FROM ai_items LIMIT 0",
+        ] {
+            tx.prepare(sql).map_err(|_| StorageError::InvalidDatabase)?;
+        }
+        let guards: u32 = tx.query_row(
+            "SELECT count(*) FROM sqlite_schema WHERE type='trigger'
+            AND tbl_name='ai_prompts' AND name IN ('freeze_prompt','retain_prompt')",
+            [],
+            |r| r.get(0),
+        )?;
+        if guards != 2 {
+            return Err(StorageError::InvalidDatabase);
+        }
+    }
+    if target >= 6 {
+        for sql in [
+            "SELECT id,dataset,snapshot,title,created,settings,summary FROM quality_runs LIMIT 0",
+            "SELECT id,run,example,revision,category,task,complexity,length,thinking,multi,agent,calls,pending,errors,score,weak,repeated,preview,evidence FROM quality_rows LIMIT 0",
+            "SELECT run,code,decision,updated FROM quality_decisions LIMIT 0",
+            "SELECT id,run,created,task,provider,model,config,status,total FROM quality_reviews LIMIT 0",
+            "SELECT review,example,created,digest,result,error FROM quality_results LIMIT 0",
+            "SELECT run,a,b,method,field,similarity,review FROM quality_pairs LIMIT 0",
+        ] {
+            tx.prepare(sql).map_err(|_| StorageError::InvalidDatabase)?;
+        }
+    }
     tx.commit()?;
     Ok(target)
 }
@@ -113,7 +146,25 @@ mod tests {
             .query_row("SELECT count(*) FROM sqlite_schema", [], |r| r.get(0))
             .unwrap();
         assert_eq!(count, 0);
-        assert_eq!(prepare(&mut db), Ok(4));
+        assert_eq!(prepare(&mut db), Ok(MIGRATIONS.len() as u32));
+    }
+
+    #[test]
+    fn upgrading_generation_database_preserves_m6_history() {
+        let mut db = Connection::open_in_memory().unwrap();
+        assert_eq!(migrate(&mut db, &MIGRATIONS[..5]), Ok(5));
+        db.execute_batch("INSERT INTO datasets(id,schema_version,name,extra) VALUES('d',1,'fixture','{}');
+            INSERT INTO ai_runs VALUES('r','d','time',NULL,'completed','{}',1,1,1);
+            INSERT INTO ai_items(run,example,revision,state,result) VALUES('r','e','v','pending','{}');").unwrap();
+        assert_eq!(prepare(&mut db), Ok(6));
+        let state: String = db
+            .query_row("SELECT state FROM ai_items WHERE run='r'", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(state, "pending");
+        let n: u32 = db
+            .query_row("SELECT count(*) FROM quality_runs", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(n, 0);
     }
 
     #[test]
@@ -128,6 +179,6 @@ mod tests {
             .unwrap();
         assert_eq!(prepare(&mut second), Err(StorageError::Busy));
         lock.rollback().unwrap();
-        assert_eq!(prepare(&mut second), Ok(4));
+        assert_eq!(prepare(&mut second), Ok(MIGRATIONS.len() as u32));
     }
 }

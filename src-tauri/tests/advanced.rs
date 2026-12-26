@@ -89,7 +89,7 @@ fn upgrade_v3_preserves_foreign_keys_and_revision() {
     let db = SqliteStore::open(temp.path()).unwrap();
     assert_eq!(db.open_draft("d", "e").unwrap().revision, before);
     assert!(db.versions("d").unwrap().is_empty());
-    assert_eq!(check_storage(temp.path()).unwrap().schema_version, 4);
+    assert_eq!(check_storage(temp.path()).unwrap().schema_version, 6);
 }
 #[test]
 fn immutable_versions_share_objects_restore_order_metadata_and_keep_history() {

@@ -129,7 +129,7 @@ fn migrate_a_populated_m1_file_without_rewriting_content() {
       INSERT INTO blocks(dataset_id,example_id,turn_id,id,position,kind,version,data,extra)
       VALUES('d','e','t','b',0,'org.ext','99','[9007199254740993]','{}');").unwrap();
     drop(db);
-    assert_eq!(check_storage(dir.path()).unwrap().schema_version, 4);
+    assert_eq!(check_storage(dir.path()).unwrap().schema_version, 6);
     let mut store = SqliteStore::open(dir.path()).unwrap();
     let snapshot = store.open_draft("d", "e").unwrap();
     assert!(!snapshot.revision.is_empty());

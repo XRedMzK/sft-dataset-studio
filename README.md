@@ -6,13 +6,15 @@
 
 <p align="center">
   <a href="https://github.com/XRedMzK/sft-dataset-studio/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/XRedMzK/sft-dataset-studio/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-  <a href="CHANGELOG.md"><img alt="Studio 0.6.0" src="https://img.shields.io/badge/Studio-0.6.0-167865?labelColor=203039"></a>
+  <a href="CHANGELOG.md"><img alt="Studio 0.8.0" src="https://img.shields.io/badge/Studio-0.8.0-167865?labelColor=203039"></a>
   <a href="docs/schema/studio-v1.schema.json"><img alt="JSON Schema v1" src="https://img.shields.io/badge/JSON%20Schema-v1-6554a1?labelColor=203039"></a>
   <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/License-MIT-167865?labelColor=203039"></a>
 </p>
 
 <p align="center">
   <a href="#быстрый-старт">Быстрый старт</a> &nbsp;·&nbsp;
+  <a href="docs/M7.md">Качество корпуса</a> &nbsp;·&nbsp;
+  <a href="docs/M6.md">AI-генерация</a> &nbsp;·&nbsp;
   <a href="docs/M5.md">Инструменты</a> &nbsp;·&nbsp;
   <a href="docs/M4.md">Проверка данных</a> &nbsp;·&nbsp;
   <a href="docs/M3.md">Корпуса и JSONL</a> &nbsp;·&nbsp;
@@ -21,13 +23,13 @@
   <a href="docs/English.md">English</a>
 </p>
 
-[![Статистика корпуса из 100 000 примеров в SFT Dataset Studio](docs/screenshots/m5-statistics.png)](docs/M5.md)
+[![Обзор качества корпуса в Studio](docs/screenshots/m7-overview.png)](docs/M7.md)
 
 Соберите диалог по блокам, откройте его в составе корпуса или перенесите выборку между проектами через Native Studio JSONL v1. Данные хранятся на вашем компьютере в SQLite. Для работы редактора не нужны аккаунт, API-ключ или подключение к модели.
 
-**0.6.0 · Advanced Features.** Откройте **Корпуса → Инструменты**. Здесь можно перенести диалоги между форматами, проверить возможные потери, сравнить версии и посчитать длину сообщений. [Руководство](docs/M5.md) · [Проверка на 100 000 примеров](docs/M5-verification.md)
+**0.8.0 · Dataset Intelligence & Quality Optimization.** Найдите слабые ответы и похожие диалоги, задайте целевые доли навыков и сравните два состояния корпуса. [Руководство M7](docs/M7.md) · [Проверки, точность и нагрузка](docs/M7-verification.md)
 
-Интерфейс на русском языке. Studio хранит вызовы инструментов как данные. Выполнение инструментов, генерация и обучение в приложение не входят.
+Интерфейс на русском языке. Studio отправляет запросы выбранному серверу по команде пользователя. Вызовы инструментов и ответы моделей остаются данными. Приложение не исполняет их и не обучает модели.
 
 ## Быстрый старт
 
@@ -39,13 +41,13 @@
 ```bash
 sudo apt-get update
 sudo apt-get install -y build-essential pkg-config libwebkit2gtk-4.1-dev \
-  libgtk-3-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev
+  libgtk-3-dev libdbus-1-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev
 ```
 
 </details>
 
 > [!IMPORTANT]
-> **Перед первым запуском 0.6.0** закройте Studio и сохраните копию каталога данных. Первый запуск переведёт `studio.sqlite3` на схему 4. Версии 0.1–0.5 не откроют обновлённый файл. [Подробнее о миграциях](docs/SQLite.md).
+> **Перед первым запуском 0.8.0** закройте Studio и сохраните копию каталога данных. Первый запуск переведёт `studio.sqlite3` на схему 6. Версии 0.1–0.7 не откроют обновлённый файл. [Подробнее о миграциях](docs/SQLite.md).
 
 ```bash
 git clone https://github.com/XRedMzK/sft-dataset-studio.git
@@ -55,6 +57,26 @@ npm run tauri dev
 ```
 
 Для повторного запуска достаточно `npm run tauri dev` в папке проекта. Команда `npm run dev` открывает только веб-интерфейс Vite без доступа к SQLite.
+
+## Качество корпуса
+
+1. Откройте **Корпуса**, выберите корпус и нажмите **Качество**. Выберите текущее состояние или снимок M5. Для первого анализа можно оставить цели пустыми. Нажмите **Запустить анализ**. Подключение к модели здесь не требуется.
+2. Откройте **Слабые примеры** и отфильтруйте их по [категории](docs/Classification.md). Нажмите строку, чтобы увидеть [объяснение каждого балла](docs/Quality-Scoring.md). Проверьте [похожие пары](docs/Similarity-Engine.md) и отклонения от [целевых долей](docs/Dataset-Balance.md).
+3. В **Рекомендациях** сохраните своё решение. Это оставит записи без изменений. Для текущей версии выберите группу в **Примерах**. **AI-проверка** запишет оценки отдельно. **В генерацию M6** откроет настройку генерации. Обе отправки требуют предпросмотра и отдельного подтверждения.
+4. В **Истории** выберите отчёт A и сравните его с другим отчётом. Изменения статистики корпуса сами по себе не доказывают улучшения модели.
+
+[Разбор примера](docs/screenshots/m7-scores.png) · [Баланс](docs/screenshots/m7-balance.png) · [Оценки модели](docs/screenshots/m7-results.png)
+
+## Генерация и проверка
+
+1. В редакторе нажмите кнопку с искрами или откройте **Корпуса → AI**. В разделе **Модели** добавьте [подключение](docs/AI-Providers.md) к llama.cpp, Ollama, OpenAI-совместимому серверу или HTTP-адресу с контрактом Chat Completions.
+2. На вкладке **Генерация** выберите [задачу](docs/Generation-Tasks.md), [шаблон запроса](docs/Prompt-Templates.md) и примеры. Для первого запуска оставьте один пример и один вариант. Задайте лимиты.
+3. Нажмите **Предпросмотр запросов**. Проверьте адрес, поля и JSON каждого запроса. Внешний сервис получит эти данные после подтверждения и может списать плату.
+4. В **Кандидатах** сравните результат с исходными сообщениями. Проверьте текст и подтвердите добавление. **Журнал** сохраняет варианты и позволяет повторить неудачные запросы.
+
+Thinking Extraction создаёт синтетическое объяснение готового ответа. При принятии Studio добавляет блок с [происхождением](docs/Generation-Provenance.md). Предыдущие объяснения и исходный ответ сохраняются. Answer Regeneration создаёт отдельный пример после подтверждения.
+
+[Предпросмотр передачи](docs/screenshots/m6-preview.png) · [Результат в редакторе](docs/screenshots/m6-accepted.png)
 
 ## Конвертация и версии
 
@@ -132,8 +154,10 @@ Studio записывает изменения после паузы в 650 мс
 | [M3 · Dataset Manager](docs/M3.md) | Работа с корпусами и обмен Native Studio JSONL v1, 0.4.0 | [Проверки, нагрузка и память](docs/M3-verification.md) |
 | [M4 · Validation Engine](docs/M4.md) | Проверки качества, сводка и отчёты, 0.5.0 | [Тесты, сборка и ограничения](docs/M4-verification.md) |
 | [M5 · Advanced Features](docs/M5.md) | Форматы, конвертация, статистика, шаблоны, версии и метаданные, 0.6.0 | [Тесты, скорость и память](docs/M5-verification.md) |
+| [M6 · AI-Assisted Dataset Generation](docs/M6.md) | Модели, промпты, очередь, кандидаты и журнал, 0.7.0 | [Тесты и ограничения](docs/M6-verification.md) |
+| [M7 · Dataset Intelligence & Quality Optimization](docs/M7.md) | Анализ, оценки, сходство, баланс, рекомендации и сравнение версий, 0.8.0 | [Точность и нагрузка](docs/M7-verification.md) |
 
-[M5 готов к проверке](docs/M5-verification.md). [Критерии M0–M5](docs/ROADMAP.md) · [GitHub Milestones](https://github.com/XRedMzK/sft-dataset-studio/milestones) · [История версий](CHANGELOG.md)
+[M7 готов к проверке](docs/M7-verification.md). [Критерии M0–M7](docs/ROADMAP.md) · [GitHub Milestones](https://github.com/XRedMzK/sft-dataset-studio/milestones) · [История версий](CHANGELOG.md)
 
 <details>
 <summary><strong>Проверить Data Core без графической среды</strong></summary>

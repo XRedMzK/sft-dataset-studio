@@ -795,3 +795,13 @@
     padding: 5px 10px;
   }
 }
+
+.dm .dm-actions {
+  flex-wrap: wrap;
+}
+@media (max-width: 720px) {
+  .studio .tabs button {
+    min-width: 32px;
+    padding: 0 7px;
+  }
+}

@@ -1,8 +1,14 @@
+import { issues } from "../../lib/ai";
 import { useEffect, useRef, useState } from "react";
 import { desktopWindow } from "../../lib/editor";
 import { run, stop, type Action, type Op, type Output, type Progress } from "../../lib/datasets";
 
 const errors: Record<string, string> = {
+  ...issues,
+  qualitySettings:
+    "Проверьте пороги, уникальность категорий и цели. Сумма долей в одной группе не должна превышать 100 %.",
+  qualitySize:
+    "Сократите выборку до указанного лимита. Для эмбеддингов нужно от 2 до 512 примеров.",
   cancelled: "Операция отменена. Данные не изменены.",
   conflict: "Записи изменились в другом окне. Обновите список и выберите примеры заново.",
   collision: "В целевом корпусе уже есть такой ID. Операция отменена целиком.",
@@ -44,6 +50,13 @@ const errors: Record<string, string> = {
   failed: "Операция не выполнена. Проверьте доступ к базе и свободное место.",
 };
 const tasks: Partial<Record<Op, string>> = {
+  "quality.scan": "Анализ корпуса и поиск совпадений",
+  "quality.assess": "AI-проверка примеров",
+  "quality.preview": "Подготовка запросов к модели",
+  "ai.start": "Генерация кандидатов",
+  "ai.preview": "Подготовка запросов",
+  "ai.probe": "Проверка подключения",
+  "ai.accept": "Сохранение проверенных блоков",
   "advanced.file": "Проверка файла и подготовка результата",
   "advanced.dataset": "Анализ совместимости",
   "advanced.commit": "Проверка источника и запись",

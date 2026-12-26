@@ -1,6 +1,8 @@
+import type { AiTarget } from "../../lib/ai";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
+  ChartNoAxesCombined,
   ChevronRight,
   Download,
   FolderOpen,
@@ -11,6 +13,7 @@ import {
   Sun,
   ShieldCheck,
   Layers,
+  Sparkles,
   Upload,
 } from "lucide-react";
 import logo from "../../../app-icon.svg";
@@ -55,7 +58,13 @@ type Props = {
   initial: Location | null;
   remember: (where: Location | null) => void;
   open: (
-    entry?: Entry | { newIn: string } | { advanced: ToolsTarget } | { validate: Target },
+    entry?:
+      | Entry
+      | { quality: { dataset: string; name: string } }
+      | { ai: AiTarget }
+      | { newIn: string }
+      | { advanced: ToolsTarget }
+      | { validate: Target },
   ) => void;
   busy: boolean;
   failure: string;
@@ -257,6 +266,33 @@ export default function Datasets({ dark, onTheme, initial, remember, open, busy,
                 <Tags tags={current?.tags} />
               </div>
               <div className="dm-row dm-actions">
+                {current && (
+                  <button
+                    className="dm-btn"
+                    onClick={() => open({ quality: { dataset: current.id, name: current.name } })}
+                  >
+                    <ChartNoAxesCombined />
+                    Качество
+                  </button>
+                )}
+                <button
+                  className="dm-btn"
+                  onClick={() =>
+                    open({
+                      ai:
+                        view?.kind === "page"
+                          ? {
+                              dataset: view.card.id,
+                              name: view.card.name,
+                              selected: count,
+                              filter: view.where.filter,
+                            }
+                          : {},
+                    })
+                  }
+                >
+                  <Sparkles /> AI
+                </button>
                 <button
                   className="dm-btn"
                   onClick={() =>

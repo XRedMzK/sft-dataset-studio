@@ -1,5 +1,6 @@
 use super::editor::EditorStore;
 use crate::database::{Change, Details, Filter, Job, Policy, Progress, SqliteStore, StoreError};
+use crate::database::{GenerationCommand, GenerationSession};
 use crate::{
     database::{IssueFilter, ReportFormat, ValidationScope},
     validator::{Profile, RULES},
@@ -23,6 +24,7 @@ struct Source {
 #[derive(Default)]
 struct Shared {
     active: Mutex<Option<(u32, Job)>>,
+    generation: Mutex<GenerationSession>,
     advanced: Mutex<super::advanced::Session>,
     source: Mutex<Option<Source>>,
 }
@@ -63,6 +65,12 @@ impl ManagerState {
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase")]
 pub(crate) enum Action {
+    Intelligence {
+        task: Box<crate::database::IntelligenceCommand>,
+    },
+    Ai {
+        task: Box<GenerationCommand>,
+    },
     Advanced {
         task: Box<super::advanced::Task>,
     },
@@ -178,6 +186,16 @@ fn execute(
         .map_err(|_| StoreError::Invalid("failed"))?;
     let no_file = StoreError::Invalid("noFile");
     match action {
+        Intelligence { task } => shared
+            .generation
+            .lock()
+            .map_err(|_| StoreError::Invalid("failed"))?
+            .intelligence(db, *task, job),
+        Ai { task } => shared
+            .generation
+            .lock()
+            .map_err(|_| StoreError::Invalid("failed"))?
+            .execute(db, *task, job),
         Advanced { task } => shared
             .advanced
             .lock()
@@ -347,8 +365,14 @@ pub(crate) async fn manager_run(
             *lock = Some(SqliteStore::open(&dir).map_err(message)?)
         }
         let db = lock.as_mut().ok_or("failed")?;
-        db.interruptible(&job, |db| execute(&app, db, &guard.0, action, &job))
-            .map_err(message)
+        // The generation engine owns cancellation so its terminal status and
+        // earlier successes remain durable even when SQL is interrupted.
+        if matches!(action, Action::Ai { .. } | Action::Intelligence { .. }) {
+            execute(&app, db, &guard.0, action, &job)
+        } else {
+            db.interruptible(&job, |db| execute(&app, db, &guard.0, action, &job))
+        }
+        .map_err(message)
     })
     .await
     .map_err(|_| "failed")?

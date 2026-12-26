@@ -417,3 +417,141 @@ fn advanced_hundred_thousand_records() {
         assert!(peak < 128 * 1024, "Peak resident memory {peak} KiB");
     }
 }
+
+#[test]
+#[ignore = "Generation queue only, no HTTP. Run separately in release mode"]
+fn generation_hundred_thousand_records() {
+    use serde_json::{Value, json};
+    use sft_dataset_studio::database::GenerationSession;
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("input.jsonl");
+    let mut db = SqliteStore::open(dir.path()).unwrap();
+    write_fixture(100_000, &input);
+    let job = Job::default();
+    db.import_jsonl(&input, None, None, Policy::Skip, &job)
+        .unwrap();
+    let mut session = GenerationSession::ephemeral();
+    let mut execute = |value: Value, job: &Job| {
+        session
+            .execute(&mut db, serde_json::from_value(value).unwrap(), job)
+            .unwrap()
+    };
+    let p = execute(
+        json!({"op":"provider","config":{
+        "id":"","name":"fixture","api":"ollama","endpoint":"http://127.0.0.1:1","model_id":"fixture",
+        "max_tokens":16,"temperature":0.3,"top_p":1,"timeout_ms":100,"extra":{}
+    },"clear":false}),
+        &job,
+    );
+    let now = Instant::now();
+    let preview = execute(
+        json!({"op":"preview","spec":{
+            "dataset":"d","provider":p["config"]["id"],"template":"thinking","version":1,
+            "selection":{"kind":"all"},"candidates":2,
+            "include":{"history":false,"context":false,"summary":false,"system":false},
+            "limits":{"batch":20,"parallel":2,"rpm":30,"retries":0,"stop_on_error":false,
+                "max_requests":100,"budget_micros":0,"per_request_micros":0}
+        }}),
+        &job,
+    );
+    assert_eq!(preview["examples"], 100_000);
+    assert_eq!(preview["total"], 200_000);
+    assert_eq!(preview["example"], "e0");
+    memory("generation preview", now);
+    let now = Instant::now();
+    let last = execute(
+        json!({"op":"inspect","token":preview["token"],"index":99999}),
+        &job,
+    );
+    assert_eq!(last["example"], "e99999");
+    assert!(last["body"].to_string().contains("[тест 99999 🧩]"));
+    memory("generation last request", now);
+    let stop = Job::default();
+    let cancel = stop.clone();
+    let stop = stop.with_report(move |p| {
+        assert_eq!(p.done, 0);
+        assert_eq!(p.total, 200_000);
+        cancel.cancel();
+    });
+    let now = Instant::now();
+    let r = execute(
+        json!({"op":"start","token":preview["token"],"confirmed":true}),
+        &stop,
+    );
+    assert_eq!(r["attempts"], 0);
+    assert_eq!(r["queued"], 200_000);
+    assert_eq!(r["status"], "cancelled");
+    memory("generation enqueue + cancel", now);
+    let now = Instant::now();
+    let page = execute(json!({"op":"items","run":r["id"],"offset":199_980}), &job);
+    assert_eq!(page["items"].as_array().unwrap().len(), 20);
+    assert_eq!(page["items"][19]["example"], "e99999");
+    memory("generation last page", now);
+}
+
+#[test]
+#[ignore = "M7 local analytics and similarity, no HTTP"]
+fn intelligence_hundred_thousand_records() {
+    use serde_json::{Value, json};
+    use sft_dataset_studio::database::GenerationSession;
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("data.jsonl");
+    let mut db = SqliteStore::open(dir.path()).unwrap();
+    write_fixture(100_000, &file);
+    db.import_jsonl(&file, None, None, Policy::Skip, &Job::default())
+        .unwrap();
+    let mut session = GenerationSession::ephemeral();
+    let mut cmd = |action: Value, job: &Job| {
+        session.intelligence(&mut db, serde_json::from_value(action).unwrap(), job)
+    };
+    let scan = json!({"op":"scan","dataset":"d","settings":{"targets":{"thinking":40}}});
+    let job = Job::default();
+    let cancel = Job::default();
+    let flag = cancel.clone();
+    let cancel = cancel.with_report(move |p| {
+        if p.done >= 4096 {
+            flag.cancel()
+        }
+    });
+    let start = Instant::now();
+    assert!(matches!(
+        cmd(scan.clone(), &cancel),
+        Err(StoreError::Cancelled)
+    ));
+    memory("M7 cancel", start);
+    let start = Instant::now();
+    let r = cmd(scan, &job).unwrap();
+    memory("M7 full analysis", start);
+    let c = &r["summary"]["counts"];
+    println!("M7 counts {c}");
+    assert_eq!(c["examples"], 100_000);
+    assert_eq!(c["turns"], 200_000);
+    assert_eq!(c["repeated"], 100_000);
+    assert_eq!(c["exact"], 0);
+    let start = Instant::now();
+    let page = cmd(
+        json!({"op":"rows","run":r["id"],"filter":{"key":"repeated"},"offset":99990}),
+        &job,
+    )
+    .unwrap();
+    assert_eq!(page["items"].as_array().unwrap().len(), 10);
+    memory("M7 filter + last page", start);
+    let start = Instant::now();
+    let pairs = cmd(
+        json!({"op":"pairs","run":r["id"],"method":"normalized","field":"answer","offset":99990}),
+        &job,
+    )
+    .unwrap();
+    assert_eq!(pairs["total"], 99999);
+    memory("M7 last pairs", start);
+    assert_eq!(
+        cmd(json!({"op":"history","dataset":"d","offset":0}), &job).unwrap()["total"],
+        1
+    );
+    println!(
+        "M7 db bytes {}",
+        fs::metadata(dir.path().join("studio.sqlite3"))
+            .unwrap()
+            .len()
+    );
+}

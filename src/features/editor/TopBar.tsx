@@ -16,6 +16,7 @@ import {
   Sun,
   ShieldCheck,
   Layers,
+  Sparkles,
   X,
 } from "lucide-react";
 import logo from "../../../app-icon.svg";
@@ -133,6 +134,13 @@ export function TopBar({
           onClick={() => void load("advanced")}
         >
           <Layers />
+        </button>
+        <button
+          aria-label="AI-генерация"
+          title="AI-генерация и проверка кандидатов"
+          onClick={() => void load("ai")}
+        >
+          <Sparkles />
         </button>
       </div>
       <div className="top-section end">

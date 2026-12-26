@@ -26,7 +26,7 @@ pub struct Stamp {
     pub revision: String,
 }
 
-fn revision(db: &Connection, parent: &str, id: &str) -> Result<String> {
+pub(super) fn revision(db: &Connection, parent: &str, id: &str) -> Result<String> {
     db.query_row(
         "SELECT revision FROM examples WHERE dataset_id=?1 AND id=?2",
         [parent, id],
